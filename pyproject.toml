@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "waterclock2"
 dynamic = ["version"]
-description = ''
+description = 'A desktop clock drawn by water droplets running down slanted glass'
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
@@ -16,18 +16,20 @@ authors = [
 classifiers = [
   "Development Status :: 4 - Beta",
   "Programming Language :: Python",
-  "Programming Language :: Python :: 3.8",
-  "Programming Language :: Python :: 3.9",
-  "Programming Language :: Python :: 3.10",
+  "Environment :: X11 Applications :: Qt",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
   "Programming Language :: Python :: Implementation :: CPython",
-  "Programming Language :: Python :: Implementation :: PyPy",
 ]
 dependencies = [
     "numpy>=2.4.6",
-    "pygame-ce>=2.5.8",
+    "pyside6>=6.10,<7",
 ]
+
+[project.scripts]
+waterclock2 = "waterclock2.app:main"
 
 [project.urls]
 Documentation = "https://github.com/Toshihiro Kamiya/waterclock2#readme"
@@ -36,6 +38,7 @@ Source = "https://github.com/Toshihiro Kamiya/waterclock2"
 
 [project.optional-dependencies]
 dev = [
+    "pygame-ce>=2.5.8",
     "pytest>=9.2.0",
 ]
 
