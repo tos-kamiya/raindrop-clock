@@ -63,7 +63,7 @@ class Renderer:
             img = scene(mw, mh) if scene is not None else scene_background(mw, mh, rng)
             img = np.asarray(img, np.float32)
             if img.shape != (mh, mw, 3):
-                raise ValueError(f"背景の大きさが違います: {img.shape} (期待: {(mh, mw, 3)})")
+                raise ValueError(f"scene has the wrong shape: {img.shape} (expected {(mh, mw, 3)})")
             self.clear = blur3(img, 1)  # 水越しに透けて見える景色
             fogged = blur3(blur3(img, 6), 6) * (1 - cfg.fog) + 245 * cfg.fog  # 曇りガラス越し
             k = self.up

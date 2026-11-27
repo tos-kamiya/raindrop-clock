@@ -42,9 +42,9 @@ def parse_theme(name: str) -> dict:
     if name.startswith("transparent-"):
         v = int(name.split("-", 1)[1])
         if v not in OPACITY_STEPS:
-            raise ValueError(f"transparent-10 .. transparent-90 (10刻み) を指定してください: {name}")
+            raise ValueError(f"expected transparent-10 .. transparent-90 in steps of 10: {name}")
         return {"theme": "transparent", "opacity": v / 100}
-    raise ValueError(f"不明なテーマ: {name}")
+    raise ValueError(f"unknown theme: {name}")
 
 
 def logical_size(w: int, h: int) -> tuple[int, int]:
@@ -267,19 +267,19 @@ class ClockWindow(QWidget):
     def build_menu(self) -> QMenu:
         """右クリックのメニューを作る."""
         menu = QMenu(self)
-        themes = menu.addMenu("テーマ")
+        themes = menu.addMenu("Theme")
         group = QActionGroup(themes)
         for name in ["scene"] + [f"transparent-{v}" for v in OPACITY_STEPS]:
-            label = "景色 (scene)" if name == "scene" else f"透過 {name.split('-')[1]}%"
+            label = "Scene" if name == "scene" else f"Transparent {name.split('-')[1]}%"
             act = _checkable_action(themes, label, theme_name(self.cfg) == name, lambda _=False, n=name: self.set_theme(n))
             group.addAction(act)
         menu.addSeparator()
-        act = menu.addAction("全画面 (F11)")
+        act = menu.addAction("Full Screen (F11)")
         act.triggered.connect(self.toggle_fullscreen)
-        _checkable_action(menu, "一時停止 (Space)", self.paused, self.toggle_pause)
-        _checkable_action(menu, "デバッグ表示 (D)", self.debug, self.toggle_debug)
+        _checkable_action(menu, "Pause (Space)", self.paused, self.toggle_pause)
+        _checkable_action(menu, "Debug Overlay (D)", self.debug, self.toggle_debug)
         menu.addSeparator()
-        menu.addAction("終了 (Esc)").triggered.connect(self.close)
+        menu.addAction("Quit (Esc)").triggered.connect(self.close)
         return menu
 
     def keyPressEvent(self, event: QKeyEvent) -> None:

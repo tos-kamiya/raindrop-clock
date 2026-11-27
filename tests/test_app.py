@@ -74,15 +74,15 @@ def test_context_menu_builds_and_actions_work():
     win.rebuild()
     menu = win.build_menu()
     acts = {a.text(): a for a in menu.actions() if a.text()}
-    assert {"テーマ", "全画面 (F11)", "一時停止 (Space)", "デバッグ表示 (D)", "終了 (Esc)"} <= acts.keys()
+    assert {"Theme", "Full Screen (F11)", "Pause (Space)", "Debug Overlay (D)", "Quit (Esc)"} <= acts.keys()
     # チェック付きの項目
-    assert acts["一時停止 (Space)"].isCheckable() and not acts["一時停止 (Space)"].isChecked()
-    acts["一時停止 (Space)"].trigger()
+    assert acts["Pause (Space)"].isCheckable() and not acts["Pause (Space)"].isChecked()
+    acts["Pause (Space)"].trigger()
     assert win.paused
     # テーマのサブメニュー: 今のテーマにチェックが付き、選ぶと切り替わる
-    themes = {a.text(): a for a in acts["テーマ"].menu().actions()}
-    assert themes["景色 (scene)"].isChecked()
-    themes["透過 70%"].trigger()
+    themes = {a.text(): a for a in acts["Theme"].menu().actions()}
+    assert themes["Scene"].isChecked()
+    themes["Transparent 70%"].trigger()
     assert (win.cfg.theme, win.cfg.opacity) == ("transparent", 0.7)
     assert win.build_menu() is not None  # 切り替え後も作れる
 

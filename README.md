@@ -50,7 +50,7 @@ pipx uninstall raindrop-clock
 |---|---|
 | Left drag | Move the window (frameless mode) |
 | Drag the bottom-right corner | Resize the window (frameless mode) |
-| Right click | Menu (theme, full screen, pause, debug view, quit) |
+| Right click | Menu (Theme, Full Screen, Pause, Debug Overlay, Quit) |
 | Double click / F11 | Toggle full screen |
 | Space | Pause |
 | D | Debug view (digit mask and fill rate) |

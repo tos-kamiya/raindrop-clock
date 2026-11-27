@@ -60,7 +60,7 @@ def test_install_and_uninstall(xdg, capsys):
     assert main(["--uninstall-desktop"]) == 0
     assert not entry.exists() and not icon.exists()
     assert main(["--uninstall-desktop"]) == 0
-    assert "登録されていません" in capsys.readouterr().out
+    assert "Not installed" in capsys.readouterr().out
 
 
 def test_install_rejects_missing_background(xdg):
