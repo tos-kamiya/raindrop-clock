@@ -1,5 +1,22 @@
 # raindrop-clock Release Notes
 
+## 0.3.0 - 2026-11-28
+
+- **Breaking:** The project is renamed from waterclock2 to raindrop-clock.
+  Start it with `raindrop-clock` or `python -m raindrop_clock`; the
+  `waterclock2` command is removed. Uninstall the old package and install
+  `raindrop-clock`.
+- Install it as an app: `pipx install
+  git+https://github.com/tos-kamiya/raindrop-clock`, then
+  `raindrop-clock --install-desktop` adds "Raindrop Clock" with an icon to
+  the application menu (Linux). Options given together, such as `--theme`
+  or `--window-size`, are used when it starts from the menu.
+  `--uninstall-desktop` removes the menu entry.
+- Add the `raindrop-clock-gui` command for shortcuts and launchers. On
+  Windows it starts without opening a console window.
+- The window now has an app icon.
+- The project URLs in the package metadata point to the GitHub repository.
+
 ## 0.2.0 - 2026-11-28
 
 - Add `--background IMAGE` to use an image file (PNG, JPEG, and so on) as
