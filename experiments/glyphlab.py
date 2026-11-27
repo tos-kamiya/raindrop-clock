@@ -139,3 +139,71 @@ def background(w: int, h: int) -> np.ndarray:
     top = np.array([28, 36, 50], float)
     bot = np.array([12, 16, 24], float)
     return np.broadcast_to(top * (1 - t) + bot * t, (h, w, 3)).copy()
+
+
+def _smoothstep(a: float, b: float, x: np.ndarray) -> np.ndarray:
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def scene_background(w: int, h: int, rng: np.random.Generator) -> np.ndarray:
+    """明るい屋外の景色 (空・木々・地面) をぼんやりと生成する (h, w, 3) float32."""
+    t = np.linspace(0, 1, h)[:, None]
+    sky_top = np.array([168, 204, 236], np.float32)
+    horizon = np.array([228, 236, 242], np.float32)
+    sky = sky_top + (horizon - sky_top) * np.clip(t / 0.6, 0, 1)[..., None]
+    n1 = value_noise((h, w), h * 0.35, rng)
+    n2 = value_noise((h, w), h * 0.15, rng)
+    n3 = value_noise((h, w), h * 0.08, rng)
+    green = np.array([128, 168, 118], np.float32)
+    warm = np.array([222, 196, 156], np.float32)
+    ground = green + (warm - green) * n1[..., None]
+    mix = _smoothstep(0.55, 0.75, t + 0.2 * (n2 - 0.5))
+    img = sky * (1 - mix[..., None]) + ground * mix[..., None]
+    # 地平線付近の木々 (柔らかい濃い緑の塊)
+    band = _smoothstep(0.25, 0.45, t) * (1 - _smoothstep(0.65, 0.8, t))
+    trees = _smoothstep(0.5, 0.7, 0.6 * n3 + 0.4 * n2) * band
+    tree_col = np.array([82, 120, 88], np.float32)
+    img = img * (1 - 0.75 * trees[..., None]) + tree_col * 0.75 * trees[..., None]
+    # 遠くの暖かい光のにじみ
+    for _ in range(6):
+        cx, cy = rng.uniform(0, w), rng.uniform(0.35, 0.85) * h
+        rad = rng.uniform(0.04, 0.09) * h
+        yy, xx = np.ogrid[0:h, 0:w]
+        g = np.exp(-((xx - cx) ** 2 + (yy - cy) ** 2) / (2 * rad * rad))
+        img += g[..., None] * np.array([40, 30, 10], np.float32)
+    return np.clip(img, 0, 255).astype(np.float32)
+
+
+def blur3(img: np.ndarray, r: int) -> np.ndarray:
+    return np.stack([box_blur(img[..., c], r) for c in range(3)], axis=-1).astype(np.float32)
+
+
+def make_light_drop_sprite(r: int, stretch: float = 1.0) -> pygame.Surface:
+    """明るい背景用の水滴: ほぼ透明で、縁だけうっすら暗く、下側の内側に集光した明るさ."""
+    w = 2 * r + 2
+    hgt = int(2 * r * stretch) + 2
+    surf = pygame.Surface((w, hgt), pygame.SRCALPHA)
+    cx, cy = w / 2, hgt / 2
+    yy, xx = np.mgrid[0:hgt, 0:w].astype(float)
+    nx = (xx + 0.5 - cx) / r
+    ny = (yy + 0.5 - cy) / (r * stretch)
+    d = np.sqrt(nx * nx + ny * ny)
+    edge = np.clip((1.0 - d) * r, 0, 1)
+    rim = np.clip(d, 0, 1) ** 4
+    caustic = np.exp(-((nx / 0.45) ** 2 + ((ny - 0.45) / 0.25) ** 2))
+    rim_col = np.array([70, 88, 104], float)
+    white = np.array([255, 255, 255], float)
+    a_rim = 150 * rim
+    a_c = 110 * caustic
+    alpha = np.maximum(a_rim, a_c) + 25
+    wr = a_rim / np.maximum(a_rim + a_c, 1e-6)
+    rgb = rim_col * wr[..., None] + white * (1 - wr[..., None])
+    alpha *= edge
+    arr = pygame.surfarray.pixels3d(surf)
+    arr[:] = rgb.transpose(1, 0, 2).astype(np.uint8)
+    del arr
+    a = pygame.surfarray.pixels_alpha(surf)
+    a[:] = np.clip(alpha, 0, 255).T.astype(np.uint8)
+    del a
+    return surf

@@ -30,7 +30,10 @@ if "--headless" in sys.argv:
     os.environ["SDL_VIDEODRIVER"] = "dummy"
 import pygame
 
-from glyphlab import background, box_blur, make_drop_sprite, text_hydro, value_noise
+from glyphlab import (
+    background, blur3, box_blur, make_drop_sprite, make_light_drop_sprite, scene_background,
+    text_hydro, value_noise,
+)
 
 
 @dataclass
@@ -68,6 +71,9 @@ class P:
     edge_noise: float = 0.45
     metaball: bool = True  # 止まっている水滴をメタボールで描く
     highlight: bool = False  # ハイライトを描く
+    theme: str = "light"  # light: 曇りガラス越しの明るい景色 / dark: 暗い背景
+    fog: float = 0.5  # 曇りの強さ (light のみ)
+    refraction: float = 2.0  # 水滴のレンズ効果の強さ (light のみ)
 
 
 # 比較用プリセット (前回までの「多くて速い」設定)
@@ -76,7 +82,7 @@ PRESETS = {
     "classic": dict(
         gravity=140.0, max_speed=160.0, lateral_noise=60.0, r_crit=3.6, random_pin=0.08,
         rest_mean=0.0, restart_frac=1.0, base_rate=18.0, boost_rate=150.0, spawn_r=2.9,
-        shed_keep=0.7, highlight=True, spawn_mode="top",
+        shed_keep=0.7, highlight=True, spawn_mode="top", theme="dark",
     ),
 }
 
@@ -196,7 +202,11 @@ class Sim:
         self._merge()
         self.fresh[:] = False
         self._wet_update(dt_)
-        self._coverage()
+        # 埋まり率は雨量の調整に使うだけなので 1 秒に 5 回で十分
+        self._cov_t = getattr(self, "_cov_t", 1.0) + dt_
+        if self._cov_t >= 0.2:
+            self._cov_t = 0.0
+            self._coverage()
 
     def _shed(self, idx: np.ndarray, rc: np.ndarray):
         keep = (self.p.shed_keep * rc) ** 2
@@ -342,6 +352,16 @@ class Renderer:
     def __init__(self, p: P):
         self.p = p
         self.bg = background(p.W, p.H)
+        if p.theme == "light":
+            mw, mh = p.W // self.MB, p.H // self.MB
+            scene = scene_background(mw, mh, np.random.default_rng())
+            self.clear = blur3(scene, 1)  # 水越しに透けて見える景色
+            fog = blur3(blur3(scene, 6), 6)
+            self.fogged = fog * (1 - p.fog) + 245 * p.fog  # 曇りガラス越しの景色
+            # 曇りの合成は粗い格子 (CELL) で行う (濡れた跡はもともとぼやけているので十分)
+            k = p.CELL // self.MB
+            self.clear_c = blur3(self.clear, k)[::k, ::k].copy()
+            self.fogged_c = self.fogged[::k, ::k].copy()
         self.sprites: dict[tuple[int, int], pygame.Surface] = {}
         self.font = pygame.font.Font(None, 20)
 
@@ -349,16 +369,34 @@ class Renderer:
         key = (max(1, int(round(r))), int(round(stretch * 10)))
         s = self.sprites.get(key)
         if s is None:
-            s = self.sprites[key] = make_drop_sprite(key[0], key[1] / 10, highlight=self.p.highlight)
+            if self.p.theme == "light":
+                s = make_light_drop_sprite(key[0], key[1] / 10)
+            else:
+                s = make_drop_sprite(key[0], key[1] / 10, highlight=self.p.highlight)
+            self.sprites[key] = s
         return s
 
     MB = 2  # メタボール計算の格子 (px)
+    MB_MIN_R = 1.5  # これより小さい水滴はメタボールにせず丸い粒で描く (格子に丸めると四角くなるため)
     T = 0.5625  # しきい値: 核半径 R=2r のとき単独の水滴の見かけ半径が r になる値
+
+    def _kernel(self, r: float, ox: float, oy: float):
+        """半径 r (格子単位)、中心のずれ (ox, oy) の水滴の場の核. 0.25 刻みでキャッシュ."""
+        key = (max(0.5, round(r * 4) / 4), round(ox * 4) / 4, round(oy * 4) / 4)
+        cache = self.__dict__.setdefault("_kcache", {})
+        if key not in cache:
+            rq, qx, qy = key
+            R = int(np.ceil(2 * rq)) + 1
+            yy, xx = np.mgrid[-R : R + 1, -R : R + 1].astype(np.float32)
+            d2 = ((xx + 0.5 - qx) ** 2 + (yy + 0.5 - qy) ** 2) / (2 * rq) ** 2
+            K = (np.clip(1 - d2, 0, None) ** 2).astype(np.float32)
+            cache[key] = (K, K * np.float32(rq), R)
+        return cache[key]
 
     def metaball_layer(self, sim: Sim) -> pygame.Surface:
         """止まっている水滴を、くっつき合う水の塊として描いた RGBA レイヤー."""
         p, MB, T = self.p, self.MB, self.T
-        still = np.flatnonzero(sim.alive & ~sim.moving)
+        still = np.flatnonzero(sim.alive & ~sim.moving & (sim.r2 >= self.MB_MIN_R**2))
         # 止まっている水滴が変わらなければ前回の結果を使う
         # (蒸発で半径は毎フレーム少しずつ変わるので、0.25px 単位に丸めて比較する)
         q = np.stack([sim.x[still].round(), sim.y[still].round(), (np.sqrt(sim.r2[still]) * 4).round()])
@@ -372,58 +410,84 @@ class Renderer:
         fr = np.zeros((mh, mw), np.float32)  # 半径で重み付けした場 (高さ用)
         for i in still:
             r = np.sqrt(sim.r2[i]) / MB
-            R = 2.0 * r
-            cx, cy = sim.x[i] / MB, sim.y[i] / MB
-            x0, x1 = int(max(0, cx - R)), int(min(mw, cx + R + 1))
-            y0, y1 = int(max(0, cy - R)), int(min(mh, cy + R + 1))
-            if x1 <= x0 or y1 <= y0:
+            fx, fy = sim.x[i] / MB, sim.y[i] / MB
+            cx, cy = int(np.floor(fx)), int(np.floor(fy))
+            K, Kr, R = self._kernel(r, fx - cx, fy - cy)
+            x0, y0 = cx - R, cy - R
+            x1, y1 = x0 + K.shape[1], y0 + K.shape[0]
+            sx0, sy0 = max(0, -x0), max(0, -y0)
+            sx1 = K.shape[1] - max(0, x1 - mw)
+            sy1 = K.shape[0] - max(0, y1 - mh)
+            if sx1 <= sx0 or sy1 <= sy0:
                 continue
-            yy, xx = np.ogrid[y0:y1, x0:x1]
-            d2 = ((xx + 0.5 - cx) ** 2 + (yy + 0.5 - cy) ** 2) / (R * R)
-            k = np.clip(1 - d2, 0, None) ** 2
-            f[y0:y1, x0:x1] += k
-            fr[y0:y1, x0:x1] += k * r
-        layer = pygame.Surface((mw, mh), pygame.SRCALPHA)
-        ys, xs = np.nonzero(f > T * 0.5)
-        if ys.size == 0:
-            self._mb_key, self._mb_surf = key, pygame.transform.smoothscale(layer, (p.W, p.H))
-            return self._mb_surf
-        # 水滴がある範囲だけ計算する
-        by0, by1 = max(0, ys.min() - 2), min(mh, ys.max() + 3)
-        bx0, bx1 = max(0, xs.min() - 2), min(mw, xs.max() + 3)
-        f, fr = f[by0:by1, bx0:bx1], fr[by0:by1, bx0:bx1]
-        inside = np.clip((f - T) / 0.15 + 0.5, 0, 1)  # 縁のアンチエイリアス
+            f[y0 + sy0 : y0 + sy1, x0 + sx0 : x0 + sx1] += K[sy0:sy1, sx0:sx1]
+            fr[y0 + sy0 : y0 + sy1, x0 + sx0 : x0 + sx1] += Kr[sy0:sy1, sx0:sx1]
         # 高さ: 塊の局所的な大きさ × 縁からの盛り上がり
-        rad = fr / np.maximum(f, 1e-6)
+        rad = fr / np.maximum(f, np.float32(1e-6))
         hgt = rad * np.sqrt(np.clip((f - T) / (1 - T), 0, 1))
-        gy, gx = np.gradient(hgt)
-        nz = 1.0 / np.sqrt(gx * gx + gy * gy + 1)
-        nx, ny = -gx * nz, -gy * nz
-        # 縁ほど濃く (特に下側)、中央は透明
-        rim = np.clip(1 - nz, 0, 1) ** 0.8
-        tdark = np.clip(rim * (0.55 + 0.45 * np.clip(ny, 0, 1) / max(1e-6, 1.0)), 0, 1)
-        base = np.array([150, 175, 200], np.float32)
-        dark = np.array([20, 30, 45], np.float32)
-        nx, ny, nz, rim, tdark = (a.astype(np.float32) for a in (nx, ny, nz, rim, tdark))
-        rgb = base * (1 - tdark[..., None]) + dark * tdark[..., None]
-        # 左上からの光のハイライト
-        L = np.array([-0.45, -0.6, 0.66]); L /= np.linalg.norm(L)
-        Hh = L + np.array([0, 0, 1.0]); Hh /= np.linalg.norm(Hh)
-        spec = np.clip(nx * Hh[0] + ny * Hh[1] + nz * Hh[2], 0, 1) ** 60
-        if not p.highlight:
-            spec = np.zeros_like(spec)
-        rgb = rgb * (1 - spec[..., None]) + 255 * spec[..., None]
-        alpha = (60 + 170 * rim) * inside
-        alpha = np.maximum(alpha, 230 * spec * inside)
-        rgba = np.empty(f.shape + (4,), np.uint8)
-        rgba[..., :3] = np.clip(rgb, 0, 255)
-        rgba[..., 3] = np.clip(alpha, 0, 255)
-        surf = pygame.image.frombuffer(rgba.tobytes(), (bx1 - bx0, by1 - by0), "RGBA")
-        layer.blit(surf, (bx0, by0))
+        gy = np.zeros_like(hgt)
+        gx = np.zeros_like(hgt)
+        gy[1:-1] = (hgt[2:] - hgt[:-2]) * 0.5
+        gx[:, 1:-1] = (hgt[:, 2:] - hgt[:, :-2]) * 0.5
+        # 以降は水がある画素だけ計算する
+        m = f > T - 0.08
+        ys, xs = np.nonzero(m)
+        fm, radm, gxm, gym = f[m], rad[m], gx[m], gy[m]
+        inside = np.clip((fm - T) / 0.15 + 0.5, 0, 1)  # 縁のアンチエイリアス
+        nz = 1.0 / np.sqrt(gxm * gxm + gym * gym + 1)
+        nx, ny = -gxm * nz, -gym * nz
+        rim = np.clip(1 - nz, 0, 1) ** 0.8  # 縁ほど 1
+        if p.theme == "light":
+            # 凸レンズ: 法線と逆方向の景色を映す (縁ほど大きくずれる → 上下反転して見える)
+            k = p.refraction * radm
+            sy = np.clip((ys - ny * k).astype(np.int32), 0, mh - 1)
+            sx = np.clip((xs - nx * k).astype(np.int32), 0, mw - 1)
+            rgb = self.clear[sy, sx] * (1 - 0.45 * rim[:, None] ** 1.5)
+            # 下側の内側に光が集まって少し明るい
+            rgb = rgb + 35 * np.clip(ny * 2, 0, 1)[:, None] * (1 - rim[:, None])
+            alpha = 255 * inside
+        else:
+            # 縁ほど濃く (特に下側)、中央は透明
+            tdark = np.clip(rim * (0.55 + 0.45 * np.clip(ny, 0, 1)), 0, 1)[:, None]
+            base = np.array([150, 175, 200], np.float32)
+            dark = np.array([20, 30, 45], np.float32)
+            rgb = base * (1 - tdark) + dark * tdark
+            alpha = (60 + 170 * rim) * inside
+            if p.highlight:
+                L = np.array([-0.45, -0.6, 0.66]); L /= np.linalg.norm(L)
+                Hh = L + np.array([0, 0, 1.0]); Hh /= np.linalg.norm(Hh)
+                spec = np.clip(nx * Hh[0] + ny * Hh[1] + nz * Hh[2], 0, 1) ** 60
+                rgb = rgb * (1 - spec[:, None]) + 255 * spec[:, None]
+                alpha = np.maximum(alpha, 230 * spec * inside)
+        rgba = np.zeros((mh, mw, 4), np.uint8)
+        rgba[ys, xs, :3] = np.clip(rgb, 0, 255)
+        rgba[ys, xs, 3] = np.clip(alpha, 0, 255)
+        layer = pygame.image.frombuffer(rgba.tobytes(), (mw, mh), "RGBA")
         self._mb_key, self._mb_surf = key, pygame.transform.smoothscale(layer, (p.W, p.H))
         return self._mb_surf
 
     def draw(self, screen: pygame.Surface, sim: Sim, debug: bool, label: str):
+        p = self.p
+        if p.theme == "light":
+            self._draw_light_base(screen, sim, debug)
+        else:
+            self._draw_dark_base(screen, sim, debug)
+        self._draw_drops(screen, sim, debug, label)
+
+    def _draw_light_base(self, screen: pygame.Surface, sim: Sim, debug: bool):
+        """曇りガラス: 濡れた所だけ曇りが取れて景色が透ける."""
+        p = self.p
+        wet = box_blur(np.clip(sim.wet, 0, 1), 1)
+        c = (np.clip(wet * 1.3, 0, 1) * 0.9)[..., None].astype(np.float32)
+        img = self.fogged_c + (self.clear_c - self.fogged_c) * c
+        if debug:
+            img[..., 0] += sim.h * 60
+            img[..., 1:] -= sim.h[..., None] * 30
+        img = np.clip(img, 0, 255).astype(np.uint8)
+        surf = pygame.image.frombuffer(img.tobytes(), (img.shape[1], img.shape[0]), "RGB")
+        screen.blit(pygame.transform.smoothscale(surf, (p.W, p.H)), (0, 0))
+
+    def _draw_dark_base(self, screen: pygame.Surface, sim: Sim, debug: bool):
         p = self.p
         wet = box_blur(box_blur(np.clip(sim.wet, 0, 1), 1), 1)
         small = np.clip(self.bg[:: p.CELL, :: p.CELL][: sim.gh, : sim.gw] + wet[..., None] * np.array([16, 20, 26]), 0, 255)
@@ -432,9 +496,12 @@ class Renderer:
             small = np.clip(small, 0, 255)
         surf = pygame.surfarray.make_surface(small.astype(np.uint8).transpose(1, 0, 2))
         screen.blit(pygame.transform.smoothscale(surf, (p.W, p.H)), (0, 0))
+
+    def _draw_drops(self, screen: pygame.Surface, sim: Sim, debug: bool, label: str):
+        p = self.p
         if p.metaball:
             screen.blit(self.metaball_layer(sim), (0, 0))
-            a = np.flatnonzero(sim.alive & sim.moving)
+            a = np.flatnonzero(sim.alive & (sim.moving | (sim.r2 < self.MB_MIN_R**2)))
         else:
             a = np.flatnonzero(sim.alive)
         for i in a:
@@ -448,7 +515,8 @@ class Renderer:
                 rect = pygame.Rect(x0 * p.CELL, y0 * p.CELL, (x1 - x0) * p.CELL, (y1 - y0) * p.CELL)
                 pygame.draw.rect(screen, col, rect, 1)
             info = f"{label}  drops={int(sim.alive.sum())}  cov={sim.cov.mean() if len(sim.cov) else 0:.2f}"
-            screen.blit(self.font.render(info, True, (240, 240, 240)), (8, 8))
+            col = (20, 20, 20) if p.theme == "light" else (240, 240, 240)
+            screen.blit(self.font.render(info, True, col), (8, 8))
 
 
 def main():
@@ -460,6 +528,7 @@ def main():
     ap.add_argument("--debug", action="store_true")
     ap.add_argument("--preset", choices=list(PRESETS), default="slow")
     ap.add_argument("--no-metaball", action="store_true")
+    ap.add_argument("--theme", choices=["light", "dark"], default=None)
     args = ap.parse_args()
 
     seed = args.seed if args.seed is not None else int(time.time())
@@ -468,6 +537,8 @@ def main():
     p = P(**PRESETS[args.preset])
     if args.no_metaball:
         p.metaball = False
+    if args.theme:
+        p.theme = args.theme
     pygame.init()
     screen = pygame.display.set_mode((p.W, p.H))
     pygame.display.set_caption("waterclock experiment 2")
