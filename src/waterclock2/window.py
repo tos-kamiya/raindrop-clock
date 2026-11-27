@@ -64,6 +64,15 @@ def _checkable_action(menu: QMenu, text: str, checked: bool, slot) -> QAction:
     return act
 
 
+def image_to_scene(img: QImage, w: int, h: int) -> np.ndarray:
+    """画像を (w, h) を覆うように縦横比を保って拡大縮小し、中央を切り出して RGB 配列 (h, w, 3) にする."""
+    s = img.scaled(w, h, Qt.AspectRatioMode.KeepAspectRatioByExpanding, Qt.TransformationMode.SmoothTransformation)
+    s = s.copy((s.width() - w) // 2, (s.height() - h) // 2, w, h).convertToFormat(QImage.Format.Format_RGB888)
+    bpl = s.bytesPerLine()
+    buf = np.frombuffer(s.constBits(), np.uint8, count=bpl * h).reshape(h, bpl)[:, : w * 3]
+    return buf.reshape(h, w, 3).astype(np.float32)
+
+
 def to_qimage(a: np.ndarray) -> QImage:
     """(h, w, 4) uint8 の RGBA 配列を QImage にする (メモリは QImage 側にコピーする)."""
     h, w = a.shape[:2]
@@ -80,12 +89,15 @@ class ClockWindow(QWidget):
         warmup: float = 40.0,
         seed: int | None = None,
         debug: bool = False,
+        background: QImage | None = None,
     ):
+        """background: scene テーマの背景に使う画像. 省略すると景色を生成する."""
         super().__init__()
         self.cfg = cfg
         self.frameless = frameless
         self.warmup = warmup
         self.rng = np.random.default_rng(seed)
+        self.background = background
         self.debug = debug
         self.paused = False
         self.offset = dt.timedelta()  # 時刻のずらし (デバッグ用の早送り)
@@ -124,14 +136,19 @@ class ClockWindow(QWidget):
         self.cfg = replace(Config.create(self.cfg.CELL, self.cfg.tick_hz, size), theme=self.cfg.theme, opacity=self.cfg.opacity)
         self.sim = WaterSim(self.cfg, self.rng, self.now_text())
         self.sim.run(self.warmup)  # 起動直後から読めるように、雨が降り続いた状態にしておく
-        self.renderer = Renderer(self.cfg, self.sim.gw, self.sim.gh, self.rng)
+        self.renderer = self._make_renderer()
         self.refresh_images()
+
+    def _make_renderer(self) -> Renderer:
+        bg = self.background
+        scene = (lambda w, h: image_to_scene(bg, w, h)) if bg is not None and not bg.isNull() else None
+        return Renderer(self.cfg, self.sim.gw, self.sim.gh, self.rng, scene=scene)
 
     def set_theme(self, name: str) -> None:
         self.cfg = replace(self.cfg, **parse_theme(name))
         if self.sim is not None:
             self.sim.cfg = replace(self.sim.cfg, **parse_theme(name))
-            self.renderer = Renderer(self.cfg, self.sim.gw, self.sim.gh, self.rng)
+            self.renderer = self._make_renderer()
             self.refresh_images()
 
     def refresh_images(self) -> None:

@@ -12,6 +12,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import numpy as np
 
 from .config import Config
@@ -40,7 +42,17 @@ def fast_len(n: int) -> int:
 
 
 class Renderer:
-    def __init__(self, cfg: Config, gw: int, gh: int, rng: np.random.Generator):
+    def __init__(
+        self,
+        cfg: Config,
+        gw: int,
+        gh: int,
+        rng: np.random.Generator,
+        scene: Callable[[int, int], np.ndarray] | None = None,
+    ):
+        """scene: 背景の景色を返す関数 (幅, 高さ) -> (高さ, 幅, 3) の RGB 配列.
+        省略すると景色を生成する. scene テーマでのみ使う.
+        """
         self.cfg = cfg
         self.gw, self.gh = gw, gh
         self.up = max(1, cfg.CELL // RENDER_PX)  # セル 1 つが陰影格子の何画素分か
@@ -48,9 +60,12 @@ class Renderer:
         self.T = float((1 - 1 / cfg.kernel_k**2) ** 2)
         mh, mw = gh * self.up, gw * self.up
         if cfg.theme == "scene":
-            scene = scene_background(mw, mh, rng)
-            self.clear = blur3(scene, 1)  # 水越しに透けて見える景色
-            fogged = blur3(blur3(scene, 6), 6) * (1 - cfg.fog) + 245 * cfg.fog  # 曇りガラス越し
+            img = scene(mw, mh) if scene is not None else scene_background(mw, mh, rng)
+            img = np.asarray(img, np.float32)
+            if img.shape != (mh, mw, 3):
+                raise ValueError(f"背景の大きさが違います: {img.shape} (期待: {(mh, mw, 3)})")
+            self.clear = blur3(img, 1)  # 水越しに透けて見える景色
+            fogged = blur3(blur3(img, 6), 6) * (1 - cfg.fog) + 245 * cfg.fog  # 曇りガラス越し
             k = self.up
             self.clear_c = blur3(self.clear, k)[::k, ::k][:gh, :gw].copy()
             self.fogged_c = fogged[::k, ::k][:gh, :gw].copy()
