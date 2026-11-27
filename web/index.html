@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>raindrop-clock</title>
+<meta name="description" content="A clock that tells the time with water on slanted glass. Raindrops land on the glass, slide down, and gather on the digits.">
+<link rel="icon" href="raindrop-clock.svg" type="image/svg+xml">
+<style>
+  @font-face {
+    font-family: "Raindrop Inter";
+    src: url("fonts/Inter-Medium-digits.woff2") format("woff2");
+    font-weight: 500;
+    font-style: normal;
+  }
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: #c9ced2;
+  }
+  canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+  }
+  #info {
+    position: fixed;
+    right: 12px;
+    bottom: 10px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: rgb(255 255 255 / 0.55);
+    color: #333;
+    font: 13px/1.5 system-ui, sans-serif;
+    opacity: 0.5;
+    transition: opacity 0.3s;
+  }
+  #info:hover, #info:focus-within { opacity: 1; }
+  #info a { color: inherit; }
+  .status {
+    display: none;
+    margin-left: 0.4em;
+    color: #555;
+  }
+  body.warming #warming, body.paused #paused { display: inline; }
+  body.fullscreen #info { display: none; }
+</style>
+</head>
+<body class="warming">
+<canvas id="clock" aria-label="Clock drawn by water droplets"></canvas>
+<div id="info">
+  raindrop-clock ·
+  <a href="https://github.com/tos-kamiya/raindrop-clock">GitHub</a> ·
+  <a href="https://pypi.org/project/raindrop-clock/">PyPI</a>
+  <span id="warming" class="status">— letting the rain fall…</span>
+  <span id="paused" class="status">— paused</span>
+  <br>Double-click or F: full screen · Space: pause
+</div>
+<noscript>raindrop-clock needs JavaScript to run.</noscript>
+<script type="module" src="main.js"></script>
+</body>
+</html>

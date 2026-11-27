@@ -1,0 +1,41 @@
+name: Deploy the web version to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "gnome-shell-extension/sim.js"
+      - "gnome-shell-extension/render.js"
+      - "src/raindrop_clock/data/raindrop-clock.svg"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      # web/ links to the shared modules; copy the files they point to
+      - name: Assemble the site
+        run: |
+          mkdir _site
+          cp -rL web/. _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
