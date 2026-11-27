@@ -53,6 +53,18 @@ def test_odd_cell_is_rejected():
     assert main(["--cell", "7", "--screenshot", "x.png"]) == 2
 
 
+@pytest.mark.parametrize("render_px", ["0", "3"])
+def test_render_px_must_divide_cell(render_px: str):
+    assert main(["--cell", "8", "--render-px", render_px, "--screenshot", "x.png"]) == 2
+
+
+def test_render_px_sets_the_shading_grid(tmp_path: Path):
+    out = tmp_path / "shot.png"
+    assert main(["--screenshot", str(out), "--render-px", "4", "--warmup", "5", "--seed", "1",
+                 "--window-size", "480,270"]) == 0
+    assert QImage(str(out)).width() == 480
+
+
 def test_context_menu_builds_and_actions_work():
     from raindrop_clock.config import Config
     from raindrop_clock.window import ClockWindow

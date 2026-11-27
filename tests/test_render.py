@@ -18,24 +18,24 @@ def test_fast_len():
     assert fast_len(90) == 90
 
 
-def make(cell: int, theme: str = "scene") -> tuple[WaterSim, Renderer]:
-    cfg = replace(Config.create(cell, 15), theme=theme)
+def make(cell: int, theme: str = "scene", render_px: int = RENDER_PX) -> tuple[WaterSim, Renderer]:
+    cfg = replace(Config.create(cell, 15), theme=theme, render_px=render_px)
     rng = np.random.default_rng(0)
     sim = WaterSim(cfg, rng, "12:34")
     return sim, Renderer(cfg, sim.gw, sim.gh, rng)
 
 
-@pytest.mark.parametrize("cell", [4, 8])
+@pytest.mark.parametrize("cell,render_px", [(4, 2), (8, 2), (8, 4)])
 @pytest.mark.parametrize("vol", [1.0, 4.0, 9.0])
-def test_single_drop_has_expected_radius_and_position(cell: int, vol: float):
+def test_single_drop_has_expected_radius_and_position(cell: int, render_px: int, vol: float):
     """FFT で描いた水滴 1 つが、正しい大きさ・位置になる."""
-    sim, ren = make(cell)
+    sim, ren = make(cell, render_px=render_px)
     sim.w[:] = 0
     cy, cx = sim.gh // 2, sim.gw // 3
     sim.w[cy, cx] = vol
     f, _ = ren.fields(sim)
     inside = f > ren.T
-    r_expect = sim.cfg.unit_r * np.sqrt(vol) / RENDER_PX  # 陰影格子の単位
+    r_expect = sim.cfg.unit_r * np.sqrt(vol) / render_px  # 陰影格子の単位
     r_actual = np.sqrt(inside.sum() / np.pi)
     assert r_actual == pytest.approx(r_expect, rel=0.2, abs=1.0)
     ys, xs = np.nonzero(inside)

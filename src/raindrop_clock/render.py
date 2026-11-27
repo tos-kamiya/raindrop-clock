@@ -20,7 +20,7 @@ from .config import Config
 from .imaging import blur3, box_blur, scene_background
 from .simulation import WaterSim
 
-RENDER_PX = 2  # 陰影計算の格子 (px). セルの大きさによらず固定
+RENDER_PX = 2  # 陰影計算の格子 (px) の既定値. Config.render_px で変えられる
 
 # 水滴の半径 (セル単位) の区分: 小さい水滴は細かく、大きい水滴は粗く
 LEVELS = np.array([0.35, 0.5, 0.65, 0.8, 1.0, 1.2, 1.45, 1.75, 2.1, 2.5, 3.0, 3.6, 4.3, 5.0], np.float32)
@@ -55,7 +55,7 @@ class Renderer:
         """
         self.cfg = cfg
         self.gw, self.gh = gw, gh
-        self.up = max(1, cfg.CELL // RENDER_PX)  # セル 1 つが陰影格子の何画素分か
+        self.up = max(1, cfg.CELL // cfg.render_px)  # セル 1 つが陰影格子の何画素分か
         # しきい値: 核半径 k*r のとき、単独の水滴の見かけの半径が r になる値
         self.T = float((1 - 1 / cfg.kernel_k**2) ** 2)
         mh, mw = gh * self.up, gw * self.up

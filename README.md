@@ -68,6 +68,7 @@ pipx uninstall raindrop-clock
 | `--background IMAGE` | Image file (PNG, JPEG, and so on) to use as the scene for the `scene` theme. It keeps its aspect ratio, is scaled to cover the window, and is cropped around its center. Without it, a scene is generated |
 | `--fullscreen` | Start in full screen |
 | `--cell N` | Size of a cell (the smallest droplet) in pixels, an even number (default 8). Smaller is finer but heavier |
+| `--render-px N` | Size of the grid used to shade the droplets, in pixels (default 2). It must divide `--cell`. Larger is lighter, but droplet edges become coarser |
 | `--fps N` | Updates per second (default 15). Lower is lighter |
 | `--warmup SEC` | Seconds to simulate before the window appears, so the time is readable right away (default 40) |
 | `--seed N` | Random seed. Reproduces the droplet movement and the generated scene |

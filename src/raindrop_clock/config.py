@@ -61,6 +61,7 @@ class Config:
     fog: float = 0.5  # 曇りの強さ (scene)
     refraction: float = 2.0  # 水滴のレンズ効果の強さ
     kernel_k: float = 3.0  # メタボールの影響範囲 (半径の何倍か)
+    render_px: int = 2  # 陰影計算の格子 (px). セルの大きさを割り切れる値
 
     @classmethod
     def create(cls, cell: int = 8, hz: float = 15.0, size: tuple[int, int] = (960, 540), **overrides) -> "Config":

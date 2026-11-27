@@ -44,6 +44,8 @@ def build_parser() -> argparse.ArgumentParser:
                     help="scene テーマの背景に使う画像ファイル (PNG, JPEG など)。省略すると景色を生成する")
     ap.add_argument("--fullscreen", action="store_true", help="全画面で起動する")
     ap.add_argument("--cell", type=int, default=8, help="セルの大きさ = 最小の水滴の大きさ (px, 偶数) (既定: 8)")
+    ap.add_argument("--render-px", type=int, default=2,
+                    help="陰影計算の格子の大きさ px。--cell を割り切れる値 (既定: 2)。大きいほど軽く、水滴の縁が粗くなる")
     ap.add_argument("--fps", type=float, default=15, help="1秒あたりの更新回数 (既定: 15)")
     ap.add_argument("--warmup", type=float, default=40, help="起動時に先に進めておく秒数 (既定: 40)")
     ap.add_argument("--seed", type=int, default=None, help="乱数のシード。水滴の動きと生成する景色を再現する")
@@ -58,8 +60,8 @@ def build_parser() -> argparse.ArgumentParser:
     return ap
 
 
-LAUNCH_OPTIONS = ["window_frame", "theme", "window_size", "background", "fullscreen", "cell", "fps", "warmup",
-                  "seed"]
+LAUNCH_OPTIONS = ["window_frame", "theme", "window_size", "background", "fullscreen", "cell", "render_px", "fps",
+                  "warmup", "seed"]
 
 
 def launch_options(ap: argparse.ArgumentParser, args: argparse.Namespace) -> list[str]:
@@ -86,6 +88,9 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     if args.cell < 2 or args.cell % 2:
         print("--cell は 2 以上の偶数にしてください", file=sys.stderr)
+        return 2
+    if args.render_px < 1 or args.cell % args.render_px:
+        print("--render-px は --cell を割り切れる 1 以上の値にしてください", file=sys.stderr)
         return 2
     if args.install_desktop or args.uninstall_desktop:
         if args.install_desktop and args.uninstall_desktop:
@@ -136,7 +141,7 @@ def main(argv: list[str] | None = None) -> int:
     from .desktop import ICON_SOURCE
 
     app.setWindowIcon(QIcon(str(ICON_SOURCE)))
-    cfg = replace(Config.create(args.cell, args.fps), **parse_theme(args.theme))
+    cfg = replace(Config.create(args.cell, args.fps), render_px=args.render_px, **parse_theme(args.theme))
     background = None
     if args.background:
         from PySide6.QtGui import QImage

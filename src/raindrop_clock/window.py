@@ -133,7 +133,8 @@ class ClockWindow(QWidget):
     def rebuild(self) -> None:
         """ウィンドウの縦横比に合わせてシミュレーションを作り直し、先に少し進めておく."""
         size = logical_size(self.width(), self.height())
-        self.cfg = replace(Config.create(self.cfg.CELL, self.cfg.tick_hz, size), theme=self.cfg.theme, opacity=self.cfg.opacity)
+        self.cfg = replace(Config.create(self.cfg.CELL, self.cfg.tick_hz, size), theme=self.cfg.theme, opacity=self.cfg.opacity,
+                           render_px=self.cfg.render_px)
         self.sim = WaterSim(self.cfg, self.rng, self.now_text())
         self.sim.run(self.warmup)  # 起動直後から読めるように、雨が降り続いた状態にしておく
         self.renderer = self._make_renderer()
@@ -189,7 +190,7 @@ class ClockWindow(QWidget):
             p.setPen(QPen(QColor(40, 160, 70) if c >= self.cfg.target_cov else QColor(220, 80, 40), 1))
             p.drawRect(QRectF(x0 * sx, y0 * sy, (x1 - x0) * sx, (y1 - y0) * sy))
         info = (
-            f"{sim.text}  {theme_name(self.cfg)}  cell={self.cfg.CELL}px  grid={sim.gw}x{sim.gh}  "
+            f"{sim.text}  {theme_name(self.cfg)}  cell={self.cfg.CELL}px  render={self.cfg.render_px}px  grid={sim.gw}x{sim.gh}  "
             f"wet={int((sim.w > 0).sum())}  moving={int((sim.mv & (sim.w > 0)).sum())}  cov={sim.cov.mean():.2f}"
         )
         p.setPen(QColor(20, 20, 20))
