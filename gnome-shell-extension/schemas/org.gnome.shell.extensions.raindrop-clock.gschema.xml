@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.raindrop-clock" path="/org/gnome/shell/extensions/raindrop-clock/">
+    <key name="theme" type="s">
+      <default>'scene'</default>
+      <summary>Theme: scene, or transparent-N (fog opacity N percent)</summary>
+    </key>
+    <key name="width" type="i">
+      <default>960</default>
+      <summary>Width of the clock in pixels</summary>
+    </key>
+    <key name="height" type="i">
+      <default>540</default>
+      <summary>Height of the clock in pixels</summary>
+    </key>
+    <key name="x" type="i">
+      <default>-1</default>
+      <summary>X position on the primary monitor (-1: centered)</summary>
+    </key>
+    <key name="y" type="i">
+      <default>-1</default>
+      <summary>Y position on the primary monitor (-1: centered)</summary>
+    </key>
+    <key name="above-windows" type="b">
+      <default>false</default>
+      <summary>Show the clock in front of windows</summary>
+    </key>
+  </schema>
+</schemalist>

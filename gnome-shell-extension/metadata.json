@@ -1,0 +1,9 @@
+{
+  "uuid": "raindrop-clock@tos-kamiya.github.com",
+  "name": "Raindrop Clock",
+  "description": "Raindrops running down a fogged window pane form the current time, on the GNOME desktop. Experimental.",
+  "shell-version": ["50"],
+  "url": "https://github.com/tos-kamiya/raindrop-clock",
+  "settings-schema": "org.gnome.shell.extensions.raindrop-clock",
+  "version": 1
+}
