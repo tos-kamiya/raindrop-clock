@@ -32,9 +32,9 @@ dependencies = [
 raindrop-clock = "raindrop_clock.app:main"
 
 [project.urls]
-Documentation = "https://github.com/Toshihiro Kamiya/raindrop-clock#readme"
-Issues = "https://github.com/Toshihiro Kamiya/raindrop-clock/issues"
-Source = "https://github.com/Toshihiro Kamiya/raindrop-clock"
+Documentation = "https://github.com/tos-kamiya/raindrop-clock#readme"
+Issues = "https://github.com/tos-kamiya/raindrop-clock/issues"
+Source = "https://github.com/tos-kamiya/raindrop-clock"
 
 [project.optional-dependencies]
 dev = [
