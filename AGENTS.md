@@ -18,6 +18,7 @@
 ## Documentation Roles
 - `README.md`: user-facing overview, usage, options (English).
 - `README_ja-JP.md`: Japanese version of `README.md`. When changing one README, update the other in the same change so both describe the same behavior and options.
+- `README-pypi.md`: short README shown on PyPI (package summary, install, links to GitHub). Update it only when the package summary or install-facing text changes. Use absolute URLs for images and links.
 - `screenshot1.png`: screenshot shown in both READMEs.
 - `release-notes.md`: user-facing public release history. Keep it focused on shipped behavior changes.
 - Keep these roles separate; do not put internal design notes or session logs in them.

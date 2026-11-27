@@ -6,27 +6,36 @@ build-backend = "hatchling.build"
 name = "raindrop-clock"
 dynamic = ["version"]
 description = 'A desktop clock drawn by water droplets running down slanted glass'
-readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
-keywords = []
+license-files = ["LICENSE.txt"]
+keywords = ["clock", "desktop", "raindrop", "water", "simulation", "qt", "pyside6"]
 authors = [
   { name = "Toshihiro Kamiya", email = "kamiya@mbj.nifty.com" },
 ]
 classifiers = [
   "Development Status :: 4 - Beta",
-  "Programming Language :: Python",
   "Environment :: X11 Applications :: Qt",
+  "Intended Audience :: End Users/Desktop",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python",
+  "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
   "Programming Language :: Python :: Implementation :: CPython",
+  "Topic :: Desktop Environment",
+  "Topic :: Utilities",
 ]
 dependencies = [
     "numpy>=2.4.6",
     "pyside6>=6.10,<7",
 ]
+
+[project.readme]
+file = "README-pypi.md"
+content-type = "text/markdown"
 
 [project.scripts]
 raindrop-clock = "raindrop_clock.app:main"
@@ -36,9 +45,11 @@ raindrop-clock = "raindrop_clock.app:main"
 raindrop-clock-gui = "raindrop_clock.app:main"
 
 [project.urls]
+Homepage = "https://github.com/tos-kamiya/raindrop-clock"
 Documentation = "https://github.com/tos-kamiya/raindrop-clock#readme"
+Repository = "https://github.com/tos-kamiya/raindrop-clock"
 Issues = "https://github.com/tos-kamiya/raindrop-clock/issues"
-Source = "https://github.com/tos-kamiya/raindrop-clock"
+Changelog = "https://github.com/tos-kamiya/raindrop-clock/blob/main/release-notes.md"
 
 [project.optional-dependencies]
 dev = [
@@ -48,6 +59,21 @@ dev = [
 
 [tool.hatch.version]
 path = "src/raindrop_clock/__about__.py"
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "/src/raindrop_clock",
+  "/tests",
+  "/LICENSE.txt",
+  "/README.md",
+  "/README_ja-JP.md",
+  "/README-pypi.md",
+  "/release-notes.md",
+  "/pyproject.toml",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/raindrop_clock"]
 
 [tool.hatch.envs.types]
 extra-dependencies = [
