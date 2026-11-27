@@ -19,10 +19,10 @@ A desktop clock that tells the time (`HH:MM`) with water on slanted glass. Raind
 
 ## Installation
 
-Install it as a command with [pipx](https://pipx.pypa.io/):
+Install it from [PyPI](https://pypi.org/project/raindrop-clock/) as a command with [pipx](https://pipx.pypa.io/):
 
 ```console
-pipx install git+https://github.com/tos-kamiya/raindrop-clock
+pipx install raindrop-clock
 ```
 
 Then add it to your desktop's application menu (it appears as "Raindrop Clock"):

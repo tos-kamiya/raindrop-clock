@@ -19,10 +19,10 @@
 
 ## インストール
 
-[pipx](https://pipx.pypa.io/) でコマンドとしてインストールします:
+[PyPI](https://pypi.org/project/raindrop-clock/) から [pipx](https://pipx.pypa.io/) でコマンドとしてインストールします:
 
 ```console
-pipx install git+https://github.com/tos-kamiya/raindrop-clock
+pipx install raindrop-clock
 ```
 
 続けて、デスクトップのアプリのメニューに登録します (「Raindrop Clock」として表示されます):
