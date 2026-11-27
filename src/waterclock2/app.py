@@ -54,9 +54,15 @@ def main(argv: list[str] | None = None) -> int:
 
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+    from PySide6.QtCore import QLoggingCategory
     from PySide6.QtWidgets import QApplication
 
     from .window import ClockWindow
+
+    # Wayland の文字入力 (text-input-v3) が、フォーカスのない瞬間に無害な警告を出し続ける
+    # (Qt 側の既知の不具合)。この時計は文字入力を使わないので表示しない。
+    # 環境変数 QT_LOGGING_RULES で指定した場合はそちらが優先される。
+    QLoggingCategory.setFilterRules("qt.qpa.wayland.textinput=false")
 
     app = QApplication.instance() or QApplication(sys.argv[:1])
     app.setApplicationName("waterclock2")

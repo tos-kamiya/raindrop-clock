@@ -45,3 +45,25 @@ def test_screenshot(tmp_path: Path, theme: str):
 
 def test_odd_cell_is_rejected():
     assert main(["--cell", "7", "--screenshot", "x.png"]) == 2
+
+
+def test_context_menu_builds_and_actions_work():
+    from waterclock2.config import Config
+    from waterclock2.window import ClockWindow
+
+    win = ClockWindow(Config.create(8, 15), warmup=0, seed=0)
+    win.resize(480, 270)
+    win.rebuild()
+    menu = win.build_menu()
+    acts = {a.text(): a for a in menu.actions() if a.text()}
+    assert {"テーマ", "全画面 (F11)", "一時停止 (Space)", "デバッグ表示 (D)", "終了 (Esc)"} <= acts.keys()
+    # チェック付きの項目
+    assert acts["一時停止 (Space)"].isCheckable() and not acts["一時停止 (Space)"].isChecked()
+    acts["一時停止 (Space)"].trigger()
+    assert win.paused
+    # テーマのサブメニュー: 今のテーマにチェックが付き、選ぶと切り替わる
+    themes = {a.text(): a for a in acts["テーマ"].menu().actions()}
+    assert themes["景色 (scene)"].isChecked()
+    themes["透過 70%"].trigger()
+    assert (win.cfg.theme, win.cfg.opacity) == ("transparent", 0.7)
+    assert win.build_menu() is not None  # 切り替え後も作れる

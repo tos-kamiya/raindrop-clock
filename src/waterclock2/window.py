@@ -54,6 +54,16 @@ def logical_size(w: int, h: int) -> tuple[int, int]:
     return lw, int(round(LOGICAL_AREA / lw))
 
 
+def _checkable_action(menu: QMenu, text: str, checked: bool, slot) -> QAction:
+    """チェック付きのメニュー項目を追加する."""
+    act = QAction(text, menu)
+    act.setCheckable(True)
+    act.setChecked(checked)
+    act.triggered.connect(slot)
+    menu.addAction(act)
+    return act
+
+
 def to_qimage(a: np.ndarray) -> QImage:
     """(h, w, 4) uint8 の RGBA 配列を QImage にする (メモリは QImage 側にコピーする)."""
     h, w = a.shape[:2]
@@ -92,6 +102,7 @@ class ClockWindow(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground, True)
         self.setAutoFillBackground(False)
+        self.setAttribute(Qt.WidgetAttribute.WA_InputMethodEnabled, False)  # 文字入力は使わない
         self.setMouseTracking(True)
         self.setMinimumSize(240, 135)
 
@@ -233,27 +244,25 @@ class ClockWindow(QWidget):
         self.toggle_fullscreen()
 
     def contextMenuEvent(self, event) -> None:
+        self.build_menu().exec(event.globalPos())
+
+    def build_menu(self) -> QMenu:
+        """右クリックのメニューを作る."""
         menu = QMenu(self)
         themes = menu.addMenu("テーマ")
         group = QActionGroup(themes)
         for name in ["scene"] + [f"transparent-{v}" for v in OPACITY_STEPS]:
-            act = QAction("景色 (scene)" if name == "scene" else f"透過 {name.split('-')[1]}%", themes, checkable=True)
-            act.setChecked(theme_name(self.cfg) == name)
-            act.triggered.connect(lambda _=False, n=name: self.set_theme(n))
+            label = "景色 (scene)" if name == "scene" else f"透過 {name.split('-')[1]}%"
+            act = _checkable_action(themes, label, theme_name(self.cfg) == name, lambda _=False, n=name: self.set_theme(n))
             group.addAction(act)
-            themes.addAction(act)
         menu.addSeparator()
         act = menu.addAction("全画面 (F11)")
         act.triggered.connect(self.toggle_fullscreen)
-        act = menu.addAction("一時停止 (Space)", checkable=True)
-        act.setChecked(self.paused)
-        act.triggered.connect(self.toggle_pause)
-        act = menu.addAction("デバッグ表示 (D)", checkable=True)
-        act.setChecked(self.debug)
-        act.triggered.connect(self.toggle_debug)
+        _checkable_action(menu, "一時停止 (Space)", self.paused, self.toggle_pause)
+        _checkable_action(menu, "デバッグ表示 (D)", self.debug, self.toggle_debug)
         menu.addSeparator()
         menu.addAction("終了 (Esc)").triggered.connect(self.close)
-        menu.exec(event.globalPos())
+        return menu
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
         key = event.key()
