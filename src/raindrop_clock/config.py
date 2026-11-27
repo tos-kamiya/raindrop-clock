@@ -52,7 +52,8 @@ class Config:
     wet_tau: float = 25.0  # 濡れた跡が乾く時間 (s)
 
     # 数字の形
-    height_frac: float = 0.5
+    height_frac: float = 1.0  # 数字の高さの上限 (画面の高さ * height_frac * 0.72)
+    width_frac: float = 0.85  # 文字列全体の幅の上限 (画面の幅に対する比)
     edge_noise: float = 0.45
 
     # 見た目

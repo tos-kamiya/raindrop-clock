@@ -42,7 +42,7 @@ class WaterSim:
         """表示する文字列を変える. 古い数字の水はそのまま残り、玉になって垂れていく."""
         cfg = self.cfg
         self.text = text
-        h, bboxes = glyph_map(text, self.gw, self.gh, self.rng, height_frac=cfg.height_frac, edge_noise=cfg.edge_noise)
+        h, bboxes = glyph_map(text, self.gw, self.gh, self.rng, height_frac=cfg.height_frac, width_frac=cfg.width_frac, edge_noise=cfg.edge_noise)
         self.h = h.astype(np.float32)  # 留まりやすさ (0..1)
         self.g = self.h > 0.3  # 数字 (親水) のセル
         self.capmap = (cfg.cap * self.fric * (1 + cfg.hold * self.h)).astype(np.float32)

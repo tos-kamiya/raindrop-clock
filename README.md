@@ -64,7 +64,7 @@ pipx uninstall raindrop-clock
 | `--window-frame {frameless,window}` | Frameless window (default) or a normal window frame |
 | `--theme scene` | A bright scene behind fogged glass (default) |
 | `--theme transparent-N` | Fogged glass in front of the desktop. N is the fog opacity (10 to 90, in steps of 10). `transparent` means `transparent-40` |
-| `--window-size W,H` | Window size (default `960,540`). `800x600` is also accepted, and `--size` is an alias |
+| `--window-size W,H` | Window size (default `960,360`). `800x600` is also accepted, and `--size` is an alias |
 | `--background IMAGE` | Image file (PNG, JPEG, and so on) to use as the scene for the `scene` theme. It keeps its aspect ratio, is scaled to cover the window, and is cropped around its center. Without it, a scene is generated |
 | `--fullscreen` | Start in full screen |
 | `--cell N` | Size of a cell (the smallest droplet) in pixels, an even number (default 8). Smaller is finer but heavier |
@@ -84,7 +84,7 @@ raindrop-clock --background ~/Pictures/photo.jpg --window-size 800,600
 raindrop-clock --window-frame window --fullscreen
 ```
 
-The amount of computation does not depend on the window size: the simulation runs at about 960x540 internally and is scaled to the window.
+The amount of computation does not depend on the window size: the simulation runs at a fixed resolution with the area of about 960x540, shaped to the window's aspect ratio, and is scaled to the window.
 
 ### Transparent Themes
 

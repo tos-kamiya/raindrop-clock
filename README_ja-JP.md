@@ -64,7 +64,7 @@ pipx uninstall raindrop-clock
 | `--window-frame {frameless,window}` | 枠なし (既定) / 通常の枠 |
 | `--theme scene` | 曇りガラス越しの景色 (既定) |
 | `--theme transparent-N` | デスクトップの前の曇りガラス。N は曇りの不透明度 (10〜90、10 刻み)。`transparent` は `transparent-40` |
-| `--window-size W,H` | ウィンドウの大きさ (既定 `960,540`)。`800x600` の形や、`--size` でも指定できる |
+| `--window-size W,H` | ウィンドウの大きさ (既定 `960,360`)。`800x600` の形や、`--size` でも指定できる |
 | `--background IMAGE` | `scene` テーマの背景に使う画像ファイル (PNG, JPEG など)。縦横比を保ってウィンドウ全体を覆うように拡大縮小し、はみ出した部分は中央に合わせて切り取る。省略すると景色を生成する |
 | `--fullscreen` | 全画面で起動 |
 | `--cell N` | セル (最小の水滴) の大きさ px。偶数 (既定 8)。小さいほど細かく、重くなる |
@@ -84,7 +84,7 @@ raindrop-clock --background ~/Pictures/photo.jpg --window-size 800,600
 raindrop-clock --window-frame window --fullscreen
 ```
 
-計算量はウィンドウの大きさによらず一定です (内部では約 960x540 相当の解像度で計算し、表示時に拡大します)。
+計算量はウィンドウの大きさによらず一定です (内部では、面積が約 960x540 相当で縦横比をウィンドウに合わせた解像度で計算し、表示時に拡大します)。
 
 ### 透過テーマについて
 

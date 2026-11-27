@@ -38,8 +38,8 @@ def build_parser() -> argparse.ArgumentParser:
                     help="frameless: 枠なし (ドラッグで移動、右下の角でサイズ変更) / window: 通常の枠 (既定: frameless)")
     ap.add_argument("--theme", choices=THEMES, default="scene", metavar="{scene,transparent,transparent-10..90}",
                     help="scene: 曇りガラス越しの景色 / transparent-N: デスクトップの前の曇りガラス (曇りの不透明度 N%%) (既定: scene)")
-    ap.add_argument("--window-size", "--size", dest="window_size", type=parse_window_size, default=(960, 540),
-                    metavar="W,H", help="ウィンドウの大きさ (例: 800,600。800x600 でも可) (既定: 960,540)")
+    ap.add_argument("--window-size", "--size", dest="window_size", type=parse_window_size, default=(960, 360),
+                    metavar="W,H", help="ウィンドウの大きさ (例: 800,600。800x600 でも可) (既定: 960,360)")
     ap.add_argument("--background", metavar="IMAGE",
                     help="scene テーマの背景に使う画像ファイル (PNG, JPEG など)。省略すると景色を生成する")
     ap.add_argument("--fullscreen", action="store_true", help="全画面で起動する")

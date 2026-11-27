@@ -99,7 +99,7 @@ def test_window_size_option_and_size_alias():
     p = build_parser()
     assert p.parse_args(["--window-size", "800,600"]).window_size == (800, 600)
     assert p.parse_args(["--size", "640x480"]).window_size == (640, 480)  # 0.1.0 の書き方も使える
-    assert p.parse_args([]).window_size == (960, 540)
+    assert p.parse_args([]).window_size == (960, 360)
 
 
 def _solid_image(path: Path, w: int, h: int, color: QColor) -> Path:

@@ -52,6 +52,7 @@ def glyph_map(
     rng: np.random.Generator,
     *,
     height_frac: float = 0.5,
+    width_frac: float = 0.75,
     char_jitter: float = 1.0,
     edge_noise: float = 0.45,
     interior_var: float = 0.4,
@@ -65,11 +66,11 @@ def glyph_map(
     font.setFamilies(FONT_FAMILIES)
     font.setBold(True)
     font.setStyleStrategy(QFont.StyleStrategy.PreferAntialias)
-    # 大きさ: 数字の高さが gh * height_frac * 0.72、かつ全体の幅が画面の 75% に収まるように
+    # 大きさ: 数字の高さが gh * height_frac * 0.72、かつ全体の幅が画面の width_frac に収まるように
     font.setPixelSize(100)
     fm = QFontMetricsF(font)
     by_height = gh * height_frac * 0.72 / fm.capHeight()
-    by_width = gw * 0.75 / max(1.0, sum(fm.horizontalAdvance(ch) for ch in text))
+    by_width = gw * width_frac / max(1.0, sum(fm.horizontalAdvance(ch) for ch in text))
     font.setPixelSize(max(6, int(100 * min(by_height, by_width))))
     fm = QFontMetricsF(font)
     advances = [fm.horizontalAdvance(ch) for ch in text]
