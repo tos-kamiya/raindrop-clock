@@ -99,13 +99,13 @@ function renderChar(cr, layout, ch, gw, gh, cx, cy, angle, scale, capH, out) {
  * Hold-map h (gh x gw, 0..1) and per-character bboxes (excluding ':') for `text`.
  * Every call jitters each character's position, angle and edge noise.
  */
-export function glyphMap(text, gw, gh, rng, {heightFrac = 0.5, charJitter = 1.0, edgeNoise = 0.45, interiorVar = 0.4} = {}) {
+export function glyphMap(text, gw, gh, rng, {heightFrac = 1.0, widthFrac = 0.85, charJitter = 1.0, edgeNoise = 0.45, interiorVar = 0.4} = {}) {
     const cr = context();
     cr.identityMatrix();
     let layout = makeLayout(cr, 100);
     const chars = [...text];
     const byHeight = gh * heightFrac * 0.72 / capHeight(layout);
-    const byWidth = gw * 0.75 / Math.max(1, chars.reduce((s, ch) => s + metrics(layout, ch), 0));
+    const byWidth = gw * widthFrac / Math.max(1, chars.reduce((s, ch) => s + metrics(layout, ch), 0));
     layout = makeLayout(cr, Math.max(6, Math.floor(100 * Math.min(byHeight, byWidth))));
     const capH = capHeight(layout);
     const advances = chars.map(ch => metrics(layout, ch));

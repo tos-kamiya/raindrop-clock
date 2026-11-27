@@ -6,11 +6,13 @@
       <summary>Theme: scene, or transparent-N (fog opacity N percent)</summary>
     </key>
     <key name="width" type="i">
-      <default>960</default>
+      <default>480</default>
+      <range min="240" max="3840"/>
       <summary>Width of the clock in pixels</summary>
     </key>
     <key name="height" type="i">
-      <default>540</default>
+      <default>180</default>
+      <range min="90" max="2160"/>
       <summary>Height of the clock in pixels</summary>
     </key>
     <key name="x" type="i">

@@ -83,6 +83,15 @@ export function sceneBackground(w, h, rng) {
     return img;
 }
 
+/** Indices of the cells holding water. */
+function wetCells(w) {
+    const cells = [];
+    for (let i = 0; i < w.length; i++)
+        if (w[i] > 0)
+            cells.push(i);
+    return cells;
+}
+
 export class Renderer {
     constructor(cfg, gw, gh, rng) {
         this.cfg = cfg;
@@ -141,13 +150,17 @@ export class Renderer {
 
     /** Metaball field f and radius-weighted field fr, by splatting kernels. */
     fields(sim) {
-        const cfg = this.cfg, f = this.f, fr = this.fr, mw = this.mw, mh = this.mh, up = this.up;
-        f.fill(0);
-        fr.fill(0);
-        const w = sim.w, gw = sim.gw;
-        for (let i = 0; i < w.length; i++) {
-            if (!(w[i] > 0))
-                continue;
+        this.f.fill(0);
+        this.fr.fill(0);
+        const cells = wetCells(sim.w);
+        this.splat(sim.w, cells, 0, cells.length);
+    }
+
+    /** Add the kernels of cells[from..to) (water amounts `w`) to f and fr. */
+    splat(w, cells, from, to) {
+        const cfg = this.cfg, f = this.f, fr = this.fr, mw = this.mw, mh = this.mh, up = this.up, gw = this.gw;
+        for (let k = from; k < to; k++) {
+            const i = cells[k];
             const rc = cfg.unit_r * Math.sqrt(w[i]) / cfg.CELL;
             let li = 0;
             while (li < MIDS.length && MIDS[li] < rc)
@@ -173,10 +186,54 @@ export class Renderer {
     }
 
     waterRGBA(sim) {
-        const cfg = this.cfg, T = this.T, mw = this.mw, mh = this.mh;
+        this.prepareWater(sim);
+        this.shadeRows(0, this.mh);
+        return this.water;
+    }
+
+    /**
+     * Render in steps: yields after each step so the caller can spread the work
+     * over several main-loop iterations. The water amounts are copied from `sim`
+     * at the start, so ticks in between do not mix states; when done, this.water
+     * and this.base hold the new images.
+     */
+    *steps(sim, bands = 4) {
+        const w = Float32Array.from(sim.w);
+        const cells = wetCells(w);
+        this.f.fill(0);
+        this.fr.fill(0);
+        // the cost of a kernel grows with its area, i.e. with the water amount:
+        // cut the cell list where the running sum of water crosses equal shares
+        let total = 0;
+        for (const i of cells)
+            total += w[i];
+        let k = 0, acc = 0;
+        for (let b = 0; b < bands; b++) {
+            const from = k, target = total * (b + 1) / bands;
+            while (k < cells.length && (b === bands - 1 || acc < target))
+                acc += w[cells[k++]];
+            this.splat(w, cells, from, k);
+            yield;
+        }
+        this.heightMap();
+        yield;
+        for (let b = 0; b < bands; b++) {
+            this.shadeRows(Math.floor(this.mh * b / bands), Math.floor(this.mh * (b + 1) / bands));
+            yield;
+        }
+        this.baseRGBA(sim);
+    }
+
+    /** Metaball fields and the height map for the current state; clears the water image. */
+    prepareWater(sim) {
         this.fields(sim);
-        const f = this.f, fr = this.fr, hgt = this.hgt, out = this.water;
-        const thr = T - 0.04, invT = 1 / (1 - T);
+        this.heightMap();
+    }
+
+    /** Height map from f and fr; clears the water image. */
+    heightMap() {
+        const T = this.T, f = this.f, fr = this.fr, hgt = this.hgt;
+        const invT = 1 / (1 - T);
         for (let p = 0; p < f.length; p++) {
             const fv = f[p];
             if (fv > T) {
@@ -186,10 +243,17 @@ export class Renderer {
                 hgt[p] = 0;
             }
         }
-        out.fill(0);
+        this.water.fill(0);
+    }
+
+    /** Shade rows y0 <= y < y1 of the water image (after prepareWater). */
+    shadeRows(y0, y1) {
+        const cfg = this.cfg, T = this.T, mw = this.mw, mh = this.mh;
+        const f = this.f, fr = this.fr, hgt = this.hgt, out = this.water;
+        const thr = T - 0.04;
         const scene = cfg.theme === 'scene', clear = this.clear;
         const refr = cfg.refraction;
-        for (let y = 0; y < mh; y++) {
+        for (let y = y0; y < y1; y++) {
             for (let x = 0; x < mw; x++) {
                 const p = y * mw + x;
                 const fv = f[p];
@@ -226,7 +290,6 @@ export class Renderer {
                 }
             }
         }
-        return out;
     }
 
     baseRGBA(sim) {

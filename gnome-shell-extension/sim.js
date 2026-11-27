@@ -19,7 +19,7 @@ export const DEFAULTS = Object.freeze({
     cohesion_reach: 3, attract: 2.0, spread: 0.12,
     rain_rate: 6.0, rain_vol: 2.0, boost_rate: 40.0, boost_above: 12, target_cov: 0.65,
     evap: 0.01, wet_tau: 25.0,
-    height_frac: 0.5, edge_noise: 0.45,
+    height_frac: 1.0, width_frac: 0.85, edge_noise: 0.45,
     theme: 'scene', opacity: 0.4, fog: 0.5, refraction: 2.0, kernel_k: 3.0,
 });
 
@@ -209,7 +209,7 @@ export class WaterSim {
         const cfg = this.cfg, gw = this.gw, gh = this.gh, n = gw * gh;
         this.text = text;
         const {h, bboxes} = this.glyphMap(text, gw, gh, this.rng,
-            {heightFrac: cfg.height_frac, edgeNoise: cfg.edge_noise});
+            {heightFrac: cfg.height_frac, widthFrac: cfg.width_frac, edgeNoise: cfg.edge_noise});
         this.h = h;
         this.g = new Uint8Array(n);
         this.capmap = new Float32Array(n);

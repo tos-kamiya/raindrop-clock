@@ -22,10 +22,12 @@ import {Renderer} from './render.js';
 
 const LOGICAL_AREA = 960 * 540;
 const CELL = 8;
-const FPS = 15;
+const FPS = 15; // simulation ticks per second
+const RENDER_EVERY = 2; // redraw the picture every N ticks (7.5 fps)
+const RENDER_BANDS = 4; // split the shading into this many slices
 const WARMUP_SECONDS = 40;
 const WARMUP_TICKS_PER_SLICE = 20; // keep each main-loop slice short (~10 ms)
-const SIZE_PRESETS = {S: [640, 360], M: [960, 540], L: [1280, 720]};
+const SIZE_PRESETS = {S: [480, 180], M: [720, 270], L: [960, 360]};
 const THEMES = [['scene', 'Scene'], ...[20, 40, 60, 80].map(v => [`transparent-${v}`, `Transparent ${v}%`])];
 
 function logicalSize(w, h) {
@@ -42,6 +44,14 @@ function parseTheme(name) {
 
 function nowText() {
     return GLib.DateTime.new_now_local().format('%H:%M');
+}
+
+function openPreferences(extension) {
+    try {
+        extension.openPreferences();
+    } catch (e) {
+        console.error('[raindrop-clock] failed to open preferences', e);
+    }
 }
 
 function createIndicator(extension) {
@@ -78,6 +88,11 @@ function createIndicator(extension) {
         sizeItems[name] = item;
     }
 
+    indicator.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+    const prefsItem = new PopupMenu.PopupMenuItem('Settings');
+    prefsItem.connect('activate', () => openPreferences(extension));
+    indicator.menu.addMenuItem(prefsItem);
+
     const sync = () => {
         const theme = settings.get_string('theme');
         for (const [name, item] of Object.entries(themeItems))
@@ -97,16 +112,24 @@ function createIndicator(extension) {
 
 class RaindropClock {
     constructor(extension) {
+        this._extension = extension;
         this._settings = extension.getSettings();
         this._rng = new Rng();
         this._sim = null;
         this._renderer = null;
         this._warmupLeft = 0;
         this._tickId = 0;
+        this._job = null; // generator of the picture being rendered in slices
+        this._jobId = 0;
+        this._frame = 0;
+        this._debug = Boolean(GLib.getenv('RAINDROP_CLOCK_DEBUG'));
+        this._stats = {tick: 0, ticks: 0, render: 0, renders: 0, maxSlice: 0, stepSum: [], stepMax: [],
+            since: GLib.get_monotonic_time()};
         this._rebuildId = 0;
         this._raiseId = 0;
         this._drag = null;
         this._grab = null;
+        this._savingPosition = false;
         this._cogl = global.stage.context.get_backend().get_cogl_context();
 
         this._container = new St.Widget({reactive: false, layout_manager: new Clutter.FixedLayout()});
@@ -157,6 +180,7 @@ class RaindropClock {
     }
 
     _rebuild() {
+        this._cancelRender();
         const size = logicalSize(this._settings.get_int('width'), this._settings.get_int('height'));
         const cfg = this._config(size);
         this._sim = new WaterSim(cfg, this._rng, nowText(), glyphMap);
@@ -167,10 +191,13 @@ class RaindropClock {
     _applyTheme() {
         if (!this._sim)
             return;
+        this._cancelRender();
         const cfg = this._config([this._sim.cfg.W, this._sim.cfg.H]);
         this._sim.cfg = cfg;
         this._renderer = new Renderer(cfg, this._sim.gw, this._sim.gh, this._rng);
-        this._upload();
+        this._renderer.waterRGBA(this._sim);
+        this._renderer.baseRGBA(this._sim);
+        this._publish();
     }
 
     _onTick() {
@@ -188,11 +215,14 @@ class RaindropClock {
             }
             if (!this._renderer)
                 this._renderer = new Renderer(sim.cfg, sim.gw, sim.gh, this._rng);
+            const t0 = GLib.get_monotonic_time();
             const text = nowText();
             if (text !== sim.text)
                 sim.setText(text);
             sim.tick();
-            this._upload();
+            this._note('tick', GLib.get_monotonic_time() - t0);
+            if (++this._frame % RENDER_EVERY === 0 && !this._job)
+                this._startRender();
             return GLib.SOURCE_CONTINUE;
         } catch (e) {
             console.error('[raindrop-clock] tick failed; stopping', e);
@@ -201,14 +231,68 @@ class RaindropClock {
         }
     }
 
-    _upload() {
+    /**
+     * Render the picture one slice per main-loop iteration, at idle priority so
+     * that redraws and input are handled in between; upload it when done.
+     */
+    _startRender() {
+        this._job = this._renderer.steps(this._sim, RENDER_BANDS);
+        let spent = 0, step = 0;
+        this._jobId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+            try {
+                const t0 = GLib.get_monotonic_time();
+                const done = this._job.next().done;
+                if (done)
+                    this._publish();
+                const dt = GLib.get_monotonic_time() - t0;
+                spent += dt;
+                if (this._debug) {
+                    const st = this._stats;
+                    st.stepSum[step] = (st.stepSum[step] ?? 0) + dt;
+                    st.stepMax[step] = Math.max(st.stepMax[step] ?? 0, dt);
+                    st.maxSlice = Math.max(st.maxSlice, dt);
+                }
+                step++;
+                if (!done)
+                    return GLib.SOURCE_CONTINUE;
+                this._note('render', spent);
+            } catch (e) {
+                console.error('[raindrop-clock] render failed', e);
+            }
+            this._job = null;
+            this._jobId = 0;
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _cancelRender() {
+        if (this._jobId)
+            GLib.Source.remove(this._jobId);
+        this._jobId = 0;
+        this._job = null;
+    }
+
+    _publish() {
         const sim = this._sim, r = this._renderer;
-        if (!sim || !r)
+        this._baseContent = this._setImage(this._baseLayer, this._baseContent, r.base, sim.gw, sim.gh);
+        this._waterContent = this._setImage(this._waterLayer, this._waterContent, r.water, r.mw, r.mh);
+    }
+
+    /** Timing statistics, logged every 10 s when RAINDROP_CLOCK_DEBUG is set. */
+    _note(kind, us) {
+        if (!this._debug)
             return;
-        const base = r.baseRGBA(sim);
-        const water = r.waterRGBA(sim);
-        this._baseContent = this._setImage(this._baseLayer, this._baseContent, base, sim.gw, sim.gh);
-        this._waterContent = this._setImage(this._waterLayer, this._waterContent, water, r.mw, r.mh);
+        const s = this._stats;
+        s[kind] += us;
+        s[kind === 'tick' ? 'ticks' : 'renders']++;
+        const now = GLib.get_monotonic_time();
+        if (now - s.since < 10e6)
+            return;
+        const ms = (v, n) => (v / Math.max(n, 1) / 1000).toFixed(2);
+        console.log(`[raindrop-clock] tick ${ms(s.tick, s.ticks)} ms x${s.ticks}, ` +
+            `render ${ms(s.render, s.renders)} ms x${s.renders}, longest slice ${(s.maxSlice / 1000).toFixed(2)} ms; ` +
+            `per step avg/max ${s.stepSum.map((v, i) => `${ms(v, s.renders)}/${(s.stepMax[i] / 1000).toFixed(1)}`).join(' ')}`);
+        Object.assign(s, {tick: 0, ticks: 0, render: 0, renders: 0, maxSlice: 0, stepSum: [], stepMax: [], since: now});
     }
 
     _setImage(layer, content, pixels, w, h) {
@@ -266,7 +350,7 @@ class RaindropClock {
     }
 
     _applyPosition() {
-        if (this._drag)
+        if (this._drag || this._savingPosition)
             return;
         let x = this._settings.get_int('x'), y = this._settings.get_int('y');
         if (x < 0 || y < 0) {
@@ -285,6 +369,10 @@ class RaindropClock {
 
     // --- input ----------------------------------------------------------
     _onButtonPress(_actor, event) {
+        if (event.get_button() === Clutter.BUTTON_SECONDARY) {
+            openPreferences(this._extension);
+            return Clutter.EVENT_STOP;
+        }
         if (event.get_button() !== Clutter.BUTTON_PRIMARY)
             return Clutter.EVENT_PROPAGATE;
         const [x, y] = event.get_coords();
@@ -310,8 +398,17 @@ class RaindropClock {
         const moved = this._drag.moved;
         this._drag = null;
         if (moved) {
-            this._settings.set_int('x', Math.round(this._actor.x));
-            this._settings.set_int('y', Math.round(this._actor.y));
+            // Read both coordinates first and ignore our own change signals:
+            // the 'changed::x' handler would otherwise move the clock back to
+            // the old y before y is saved.
+            const x = Math.round(this._actor.x), y = Math.round(this._actor.y);
+            this._savingPosition = true;
+            try {
+                this._settings.set_int('x', x);
+                this._settings.set_int('y', y);
+            } finally {
+                this._savingPosition = false;
+            }
         }
         return Clutter.EVENT_STOP;
     }
@@ -319,6 +416,7 @@ class RaindropClock {
     destroy() {
         this._grab?.dismiss();
         this._grab = null;
+        this._cancelRender();
         for (const id of [this._tickId, this._rebuildId, this._raiseId])
             if (id)
                 GLib.Source.remove(id);
