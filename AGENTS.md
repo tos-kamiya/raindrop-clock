@@ -1,0 +1,46 @@
+# Repository Guidelines
+
+## Project Structure
+- `src/waterclock2/`: Main package.
+  - `app.py`: command-line entry point (`waterclock2`, `python -m waterclock2`).
+  - `window.py`: Qt window (frameless / translucent, menu, input).
+  - `simulation.py`: cell-based water simulation (NumPy only).
+  - `render.py`: renders the simulation to RGBA arrays (NumPy only).
+  - `glyph.py`: digit masks (text is rasterized with Qt).
+  - `config.py`: parameters and their conversion for cell size / update rate.
+  - `imaging.py`: noise, blur, and background scene helpers.
+- `tests/`: `test_*.py`. Qt runs with `QT_QPA_PLATFORM=offscreen` (see `conftest.py`).
+- `experiments/`: development experiments (pygame). Not part of the package.
+
+## Documentation Roles
+- `README.md`: user-facing overview, usage, options.
+- `release-notes.md`: user-facing public release history. Keep it focused on shipped behavior changes.
+- Keep these roles separate; do not put internal design notes or session logs in them.
+
+## Build, Test, and Development Commands
+- Set up: `uv sync --extra dev`
+- Run: `uv run waterclock2 [options]`
+- Tests: `uv run pytest`
+- Screenshot without a window: `uv run waterclock2 --screenshot out.png [--theme ...]`
+
+## Coding Style
+- Python 3.11+, PEP 8, 4-space indentation, type hints where practical.
+- Keep `simulation.py` and `render.py` free of Qt so they stay testable and fast.
+- Keep per-frame work light; the default is 15 updates per second at a fixed logical resolution.
+
+## Commits
+- Use Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`).
+- Subject: imperative, concise, no trailing period (about 50 characters or less). Body: short bullets, wrapped at about 72 characters.
+- One logical change per commit.
+
+## Versioning and Release Notes
+- The version is in `src/waterclock2/__about__.py`.
+- When bumping the version, add the corresponding entry to `release-notes.md` in the same commit, unless the bump is purely internal and intentionally undocumented.
+- When drafting an entry, review the whole change set back to the previous version-bump commit (`git log <previous-bump>..HEAD`), not only the latest commit.
+- Format of `release-notes.md`:
+  - Title: `# waterclock2 Release Notes`.
+  - One section per version, newest first: `## X.Y.Z - YYYY-MM-DD`.
+  - Bulleted list, written in English, for users: describe what changed in behavior, options, defaults, and requirements. Leave out internal refactoring, tests, and experiments unless they change what users see.
+  - Mention new or changed options and defaults by name (for example `--fps`, default 15).
+  - Mark incompatible changes with `**Breaking:**` at the start of the bullet and say how to migrate.
+- Version numbers follow semantic versioning: patch for fixes, minor for new features or changed defaults, major for incompatible changes (while below 1.0, incompatible changes may bump the minor version, marked as Breaking).
