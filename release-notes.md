@@ -1,5 +1,11 @@
 # raindrop-clock Release Notes
 
+## 0.4.1 - 2026-11-28
+
+- All text in the user interface is now in English: the right-click menu
+  (Theme, Full Screen, Pause, Debug Overlay, Quit), the `--help` text, and
+  the messages printed on the command line.
+
 ## 0.4.0 - 2026-11-28
 
 - The default window is wider and shorter: `--window-size` now defaults to
