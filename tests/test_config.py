@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 import pytest
 
-from waterclock2.config import BASE_CELL, BASE_HZ, Config
+from raindrop_clock.config import BASE_CELL, BASE_HZ, Config
 
 
 def speed_px_per_s(c: Config) -> float:

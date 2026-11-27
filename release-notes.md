@@ -1,4 +1,4 @@
-# waterclock2 Release Notes
+# raindrop-clock Release Notes
 
 ## 0.2.0 - 2026-11-28
 

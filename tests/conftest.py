@@ -9,8 +9,8 @@ import numpy as np
 import pytest
 from PySide6.QtWidgets import QApplication
 
-from waterclock2.config import Config
-from waterclock2.simulation import WaterSim
+from raindrop_clock.config import Config
+from raindrop_clock.simulation import WaterSim
 
 
 @pytest.fixture(scope="session", autouse=True)

@@ -1,8 +1,8 @@
 # Repository Guidelines
 
 ## Project Structure
-- `src/waterclock2/`: Main package.
-  - `app.py`: command-line entry point (`waterclock2`, `python -m waterclock2`).
+- `src/raindrop_clock/`: Main package.
+  - `app.py`: command-line entry point (`raindrop-clock`, `python -m raindrop_clock`).
   - `window.py`: Qt window (frameless / translucent, menu, input).
   - `simulation.py`: cell-based water simulation (NumPy only).
   - `render.py`: renders the simulation to RGBA arrays (NumPy only).
@@ -13,15 +13,17 @@
 - `experiments/`: development experiments (pygame). Not part of the package.
 
 ## Documentation Roles
-- `README.md`: user-facing overview, usage, options.
+- `README.md`: user-facing overview, usage, options (English).
+- `README_ja-JP.md`: Japanese version of `README.md`. When changing one README, update the other in the same change so both describe the same behavior and options.
+- `screenshot1.png`: screenshot shown in both READMEs.
 - `release-notes.md`: user-facing public release history. Keep it focused on shipped behavior changes.
 - Keep these roles separate; do not put internal design notes or session logs in them.
 
 ## Build, Test, and Development Commands
 - Set up: `uv sync --extra dev`
-- Run: `uv run waterclock2 [options]`
+- Run: `uv run raindrop-clock [options]`
 - Tests: `uv run pytest`
-- Screenshot without a window: `uv run waterclock2 --screenshot out.png [--theme ...]`
+- Screenshot without a window: `uv run raindrop-clock --screenshot out.png [--theme ...]`
 
 ## Coding Style
 - Python 3.11+, PEP 8, 4-space indentation, type hints where practical.
@@ -34,11 +36,11 @@
 - One logical change per commit.
 
 ## Versioning and Release Notes
-- The version is in `src/waterclock2/__about__.py`.
+- The version is in `src/raindrop_clock/__about__.py`.
 - When bumping the version, add the corresponding entry to `release-notes.md` in the same commit, unless the bump is purely internal and intentionally undocumented.
 - When drafting an entry, review the whole change set back to the previous version-bump commit (`git log <previous-bump>..HEAD`), not only the latest commit.
 - Format of `release-notes.md`:
-  - Title: `# waterclock2 Release Notes`.
+  - Title: `# raindrop-clock Release Notes`.
   - One section per version, newest first: `## X.Y.Z - YYYY-MM-DD`.
   - Bulleted list, written in English, for users: describe what changed in behavior, options, defaults, and requirements. Leave out internal refactoring, tests, and experiments unless they change what users see.
   - Mention new or changed options and defaults by name (for example `--fps`, default 15).

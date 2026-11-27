@@ -1,0 +1,93 @@
+# raindrop-clock
+
+[English README](README.md)
+
+斜めになったガラスの面に雨粒が落ち、流れ、溜まって、時刻 (`HH:MM`) を描くデスクトップ時計です。
+
+![raindrop-clock のスクリーンショット](screenshot1.png)
+
+- ガラス面を格子 (セル) に分けた水のシミュレーションで動いています。1 セルが最小の水滴で、水滴の移動もセル単位です
+- 雨粒はガラスのランダムな位置に落ちます。ほとんどの時間は止まっていて、たまにスッと流れます
+- 数字の部分は水が留まりやすく (親水性)、そこに溜まった水が数字になります。分が変わると、古い数字の水は玉になって垂れていき、新しい数字が描かれます
+- 位置や形には毎回ランダムなゆらぎが入るので、同じ画面は二度と現れません
+
+## 動作環境
+
+- Python 3.11 以上
+- PySide6、NumPy (自動でインストールされます)
+- Linux のデスクトップ (X11 または Wayland)。Ubuntu (Wayland) で開発・確認しています
+
+## 起動
+
+```console
+git clone <このリポジトリ>
+cd raindrop-clock
+uv sync
+uv run raindrop-clock
+```
+
+`uv run python -m raindrop_clock` でも起動できます。
+
+## 操作
+
+| 操作 | 内容 |
+|---|---|
+| 左ドラッグ | ウィンドウの移動 (枠なしのとき) |
+| 右下の角をドラッグ | ウィンドウのサイズ変更 (枠なしのとき) |
+| 右クリック | メニュー (テーマ・全画面・一時停止・デバッグ表示・終了) |
+| ダブルクリック / F11 | 全画面の切り替え |
+| Space | 一時停止 |
+| D | デバッグ表示 (数字のマスク・埋まり率) |
+| T | 1 分進める (デバッグ表示中のみ) |
+| Esc / Q | 終了 |
+
+## オプション
+
+| オプション | 内容 |
+|---|---|
+| `--window-frame {frameless,window}` | 枠なし (既定) / 通常の枠 |
+| `--theme scene` | 曇りガラス越しの景色 (既定) |
+| `--theme transparent-N` | デスクトップの前の曇りガラス。N は曇りの不透明度 (10〜90、10 刻み)。`transparent` は `transparent-40` |
+| `--window-size W,H` | ウィンドウの大きさ (既定 `960,540`)。`800x600` の形や、`--size` でも指定できる |
+| `--background IMAGE` | `scene` テーマの背景に使う画像ファイル (PNG, JPEG など)。縦横比を保ってウィンドウ全体を覆うように拡大縮小し、はみ出した部分は中央に合わせて切り取る。省略すると景色を生成する |
+| `--fullscreen` | 全画面で起動 |
+| `--cell N` | セル (最小の水滴) の大きさ px。偶数 (既定 8)。小さいほど細かく、重くなる |
+| `--fps N` | 1 秒あたりの更新回数 (既定 15)。少ないほど軽い |
+| `--warmup SEC` | 起動時に先に進めておく秒数 (既定 40)。起動直後から時刻が読めるようにするため |
+| `--seed N` | 乱数のシード。水滴の動きと、生成する景色を再現する |
+| `--screenshot PATH` | ウィンドウを出さずに PNG を保存して終了 (`--screenshot-after SEC` でさらに進める) |
+
+例:
+
+```console
+uv run raindrop-clock --theme transparent-70
+uv run raindrop-clock --background ~/Pictures/photo.jpg --window-size 800,600
+uv run raindrop-clock --window-frame window --fullscreen
+```
+
+計算量はウィンドウの大きさによらず一定です (内部では約 960x540 相当の解像度で計算し、表示時に拡大します)。
+
+### 透過テーマについて
+
+`--theme transparent-N` では、背景がデスクトップの前に置いた曇りガラスになり、濡れた跡や水滴の部分は曇りが取れてデスクトップが透けて見えます。ウィンドウの透過に対応したデスクトップ環境 (コンポジタ) が必要です。
+
+### うまく起動しないとき
+
+X11 で `Could not load the Qt platform plugin "xcb"` と表示されて起動しない場合は、`libxcb-cursor0` をインストールしてください:
+
+```console
+sudo apt install libxcb-cursor0
+```
+
+## 開発
+
+```console
+uv sync --extra dev
+uv run pytest
+```
+
+`experiments/` には、開発途中の実験 (pygame 版) が入っています。リポジトリの決まりごとは [AGENTS.md](AGENTS.md)、リリース履歴は [release-notes.md](release-notes.md) を見てください。
+
+## ライセンス
+
+`raindrop-clock` は [MIT](https://spdx.org/licenses/MIT.html) ライセンスで配布しています。

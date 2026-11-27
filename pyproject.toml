@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "waterclock2"
+name = "raindrop-clock"
 dynamic = ["version"]
 description = 'A desktop clock drawn by water droplets running down slanted glass'
 readme = "README.md"
@@ -29,12 +29,12 @@ dependencies = [
 ]
 
 [project.scripts]
-waterclock2 = "waterclock2.app:main"
+raindrop-clock = "raindrop_clock.app:main"
 
 [project.urls]
-Documentation = "https://github.com/Toshihiro Kamiya/waterclock2#readme"
-Issues = "https://github.com/Toshihiro Kamiya/waterclock2/issues"
-Source = "https://github.com/Toshihiro Kamiya/waterclock2"
+Documentation = "https://github.com/Toshihiro Kamiya/raindrop-clock#readme"
+Issues = "https://github.com/Toshihiro Kamiya/raindrop-clock/issues"
+Source = "https://github.com/Toshihiro Kamiya/raindrop-clock"
 
 [project.optional-dependencies]
 dev = [
@@ -43,26 +43,26 @@ dev = [
 ]
 
 [tool.hatch.version]
-path = "src/waterclock2/__about__.py"
+path = "src/raindrop_clock/__about__.py"
 
 [tool.hatch.envs.types]
 extra-dependencies = [
   "mypy>=1.0.0",
 ]
 [tool.hatch.envs.types.scripts]
-check = "mypy --install-types --non-interactive {args:src/waterclock2 tests}"
+check = "mypy --install-types --non-interactive {args:src/raindrop_clock tests}"
 
 [tool.coverage.run]
-source_pkgs = ["waterclock2", "tests"]
+source_pkgs = ["raindrop_clock", "tests"]
 branch = true
 parallel = true
 omit = [
-  "src/waterclock2/__about__.py",
+  "src/raindrop_clock/__about__.py",
 ]
 
 [tool.coverage.paths]
-waterclock2 = ["src/waterclock2", "*/waterclock2/src/waterclock2"]
-tests = ["tests", "*/waterclock2/tests"]
+raindrop_clock = ["src/raindrop_clock", "*/raindrop-clock/src/raindrop_clock"]
+tests = ["tests", "*/raindrop-clock/tests"]
 
 [tool.coverage.report]
 exclude_lines = [

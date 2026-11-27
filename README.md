@@ -1,65 +1,93 @@
-# waterclock2
+# raindrop-clock
 
-斜めになったガラスの面に雨粒が落ち、流れ、溜まって、時刻 (HH:MM) を描くデスクトップ時計です。
+[日本語版 README](README_ja-JP.md)
 
-- ガラス面を格子 (セル) に分けた水のシミュレーションで動いています。1 セルが最小の水滴で、水滴の移動もセル単位です
-- 雨粒はガラスのランダムな位置に落ち、ほとんどの時間は止まっていて、たまにスッと流れます
-- 数字の部分は水が留まりやすく (親水性)、そこに溜まった水が数字になります。分が変わると、古い数字の水は玉になって垂れていき、新しい数字が描かれます
-- 位置や形には毎回ランダムなゆらぎが入るので、同じ画面は二度と現れません
+A desktop clock that tells the time (`HH:MM`) with water on slanted glass. Raindrops land on the glass, slide down, and gather on the digits.
 
-## 起動
+![raindrop-clock screenshot](screenshot1.png)
+
+- The water is simulated on a grid of cells. One cell is the smallest droplet, and droplets move one cell at a time.
+- Raindrops land at random places on the glass. Most of the time they stay still, and now and then they slide down.
+- Water clings to the digits (they are hydrophilic), and the water gathered there forms the time. When the minute changes, the old digits bead up and drip away while the new digits fill in.
+- Positions and shapes vary randomly every time, so the same picture never appears twice.
+
+## Requirements
+
+- Python 3.11 or later
+- PySide6 and NumPy (installed automatically)
+- Linux desktop (X11 or Wayland). Developed and tested on Ubuntu with Wayland.
+
+## Getting Started
 
 ```console
+git clone <this repository>
+cd raindrop-clock
 uv sync
-uv run waterclock2
+uv run raindrop-clock
 ```
 
-`uv run python -m waterclock2` でも起動できます。
+You can also start it with `uv run python -m raindrop_clock`.
 
-## 操作
+## Controls
 
-| 操作 | 内容 |
+| Action | Effect |
 |---|---|
-| 左ドラッグ | ウィンドウの移動 (枠なしのとき) |
-| 右下の角をドラッグ | ウィンドウのサイズ変更 (枠なしのとき) |
-| 右クリック | メニュー (テーマ・全画面・一時停止・デバッグ表示・終了) |
-| ダブルクリック / F11 | 全画面の切り替え |
-| Space | 一時停止 |
-| D | デバッグ表示 (数字のマスク・埋まり率) |
-| T | 1 分進める (デバッグ表示中のみ) |
-| Esc / Q | 終了 |
+| Left drag | Move the window (frameless mode) |
+| Drag the bottom-right corner | Resize the window (frameless mode) |
+| Right click | Menu (theme, full screen, pause, debug view, quit) |
+| Double click / F11 | Toggle full screen |
+| Space | Pause |
+| D | Debug view (digit mask and fill rate) |
+| T | Advance the clock by one minute (only in the debug view) |
+| Esc / Q | Quit |
 
-## オプション
+## Options
 
-| オプション | 内容 |
+| Option | Description |
 |---|---|
-| `--window-frame {frameless,window}` | 枠なし (既定) / 通常の枠 |
-| `--theme scene` | 曇りガラス越しの景色 (既定) |
-| `--theme transparent-N` | デスクトップの前の曇りガラス。N は曇りの不透明度 (10〜90、10 刻み)。`transparent` は `transparent-40` |
-| `--window-size W,H` | ウィンドウの大きさ (既定 960,540)。`800x600` の形や、`--size` でも指定できる |
-| `--background IMAGE` | `scene` テーマの背景に使う画像ファイル (PNG, JPEG など)。縦横比を保ってウィンドウ全体を覆うように拡大縮小し、はみ出した部分は中央に合わせて切り取る。省略すると景色を生成する |
-| `--fullscreen` | 全画面で起動 |
-| `--cell N` | セル (最小の水滴) の大きさ px。偶数 (既定 8)。小さいほど細かく、重くなる |
-| `--fps N` | 1 秒あたりの更新回数 (既定 15)。少ないほど軽い |
-| `--warmup SEC` | 起動時に先に進めておく秒数 (既定 40)。起動直後から時刻が読めるようにするため |
-| `--seed N` | 乱数のシード。水滴の動きと、生成する景色を再現する |
-| `--screenshot PATH` | ウィンドウを出さずに PNG を保存して終了 (`--screenshot-after SEC` でさらに進める) |
+| `--window-frame {frameless,window}` | Frameless window (default) or a normal window frame |
+| `--theme scene` | A bright scene behind fogged glass (default) |
+| `--theme transparent-N` | Fogged glass in front of the desktop. N is the fog opacity (10 to 90, in steps of 10). `transparent` means `transparent-40` |
+| `--window-size W,H` | Window size (default `960,540`). `800x600` is also accepted, and `--size` is an alias |
+| `--background IMAGE` | Image file (PNG, JPEG, and so on) to use as the scene for the `scene` theme. It keeps its aspect ratio, is scaled to cover the window, and is cropped around its center. Without it, a scene is generated |
+| `--fullscreen` | Start in full screen |
+| `--cell N` | Size of a cell (the smallest droplet) in pixels, an even number (default 8). Smaller is finer but heavier |
+| `--fps N` | Updates per second (default 15). Lower is lighter |
+| `--warmup SEC` | Seconds to simulate before the window appears, so the time is readable right away (default 40) |
+| `--seed N` | Random seed. Reproduces the droplet movement and the generated scene |
+| `--screenshot PATH` | Save a PNG without showing a window, then exit (`--screenshot-after SEC` runs the simulation longer first) |
 
-計算量はウィンドウの大きさによらず一定です (内部では約 960x540 相当の解像度で計算し、表示時に拡大します)。
+Examples:
 
-### 背景の透過について
+```console
+uv run raindrop-clock --theme transparent-70
+uv run raindrop-clock --background ~/Pictures/photo.jpg --window-size 800,600
+uv run raindrop-clock --window-frame window --fullscreen
+```
 
-`--theme transparent-N` で背景を半透明にするには、ウィンドウの透過に対応したデスクトップ環境 (コンポジタ) が必要です。
+The amount of computation does not depend on the window size: the simulation runs at about 960x540 internally and is scaled to the window.
 
-## 開発
+### Transparent Themes
+
+With `--theme transparent-N`, the background is fogged glass in front of your desktop; wet trails and droplets clear the fog so the desktop shows through. This needs a desktop environment (compositor) that supports translucent windows.
+
+### Troubleshooting
+
+On X11, Qt may fail to start with `Could not load the Qt platform plugin "xcb"`. Install `libxcb-cursor0`:
+
+```console
+sudo apt install libxcb-cursor0
+```
+
+## Development
 
 ```console
 uv sync --extra dev
 uv run pytest
 ```
 
-`experiments/` には、開発途中の実験 (pygame 版) が入っています。
+`experiments/` contains the experiments made during development (pygame versions). See [AGENTS.md](AGENTS.md) for repository guidelines and [release-notes.md](release-notes.md) for the release history.
 
 ## License
 
-`waterclock2` is distributed under the terms of the [MIT](https://spdx.org/licenses/MIT.html) license.
+`raindrop-clock` is distributed under the terms of the [MIT](https://spdx.org/licenses/MIT.html) license.

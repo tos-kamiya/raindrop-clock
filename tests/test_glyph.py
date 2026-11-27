@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 import numpy as np
 
-from waterclock2.glyph import glyph_map
+from raindrop_clock.glyph import glyph_map
 
 GW, GH = 120, 67
 

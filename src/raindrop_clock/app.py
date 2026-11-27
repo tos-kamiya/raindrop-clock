@@ -30,7 +30,7 @@ def parse_window_size(s: str) -> tuple[int, int]:
 
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
-        prog="waterclock2",
+        prog="raindrop-clock",
         description="斜めのガラスを流れる水滴が時刻を描く時計",
     )
     ap.add_argument("--window-frame", choices=["frameless", "window"], default="frameless",
@@ -75,7 +75,7 @@ def main(argv: list[str] | None = None) -> int:
     QLoggingCategory.setFilterRules("qt.qpa.wayland.textinput=false")
 
     app = QApplication.instance() or QApplication(sys.argv[:1])
-    app.setApplicationName("waterclock2")
+    app.setApplicationName("raindrop-clock")
     cfg = replace(Config.create(args.cell, args.fps), **parse_theme(args.theme))
     background = None
     if args.background:

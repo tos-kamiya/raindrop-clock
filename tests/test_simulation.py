@@ -4,7 +4,7 @@
 import numpy as np
 import pytest
 
-from waterclock2.simulation import WaterSim
+from raindrop_clock.simulation import WaterSim
 
 
 def test_state_stays_valid_while_running(sim: WaterSim):

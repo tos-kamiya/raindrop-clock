@@ -11,9 +11,9 @@ import argparse
 import numpy as np
 from PySide6.QtGui import QColor
 
-from waterclock2.app import build_parser, main, parse_window_size
-from waterclock2.config import Config
-from waterclock2.window import LOGICAL_AREA, ClockWindow, image_to_scene, logical_size, parse_theme
+from raindrop_clock.app import build_parser, main, parse_window_size
+from raindrop_clock.config import Config
+from raindrop_clock.window import LOGICAL_AREA, ClockWindow, image_to_scene, logical_size, parse_theme
 
 
 @pytest.mark.parametrize("w,h", [(960, 540), (1920, 1080), (400, 800), (2000, 500)])
@@ -54,8 +54,8 @@ def test_odd_cell_is_rejected():
 
 
 def test_context_menu_builds_and_actions_work():
-    from waterclock2.config import Config
-    from waterclock2.window import ClockWindow
+    from raindrop_clock.config import Config
+    from raindrop_clock.window import ClockWindow
 
     win = ClockWindow(Config.create(8, 15), warmup=0, seed=0)
     win.resize(480, 270)

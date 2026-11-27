@@ -107,7 +107,7 @@ class ClockWindow(QWidget):
         self.water_img = QImage()
         self._hover_grip = False
 
-        self.setWindowTitle("waterclock2")
+        self.setWindowTitle("raindrop-clock")
         if frameless:
             self.setWindowFlags(self.windowFlags() | Qt.WindowType.FramelessWindowHint)
         # 背景は自前で描く (transparent テーマでは半透明)
