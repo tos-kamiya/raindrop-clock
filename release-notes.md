@@ -1,5 +1,20 @@
 # raindrop-clock Release Notes
 
+## 0.4.0 - 2026-11-28
+
+- The default window is wider and shorter: `--window-size` now defaults to
+  `960,360` (was `960,540`), and the digits are larger, spanning up to 85%
+  of the window width (was 75%). Menu entries added with
+  `--install-desktop` without `--window-size` also start at the new size.
+- New option `--render-px N` sets the size of the grid used to shade the
+  droplets, in pixels (default 2). It must divide `--cell`. Larger values
+  are lighter, but droplet edges become coarser.
+- An experimental GNOME Shell extension in `gnome-shell-extension/` shows
+  the clock on the desktop, with a panel menu and a preferences window
+  (tested on GNOME Shell 50). Install it with
+  `gnome-shell-extension/install.sh`. It runs inside GNOME Shell and is still
+  heavy, so it is not yet recommended for everyday use.
+
 ## 0.3.0 - 2026-11-28
 
 - **Breaking:** The project is renamed from waterclock2 to raindrop-clock.
