@@ -17,16 +17,32 @@
 - PySide6、NumPy (自動でインストールされます)
 - Linux のデスクトップ (X11 または Wayland)。Ubuntu (Wayland) で開発・確認しています
 
-## 起動
+## インストール
+
+[pipx](https://pipx.pypa.io/) でコマンドとしてインストールします:
 
 ```console
-git clone <このリポジトリ>
-cd raindrop-clock
-uv sync
-uv run raindrop-clock
+pipx install git+https://github.com/tos-kamiya/raindrop-clock
 ```
 
-`uv run python -m raindrop_clock` でも起動できます。
+続けて、デスクトップのアプリのメニューに登録します (「Raindrop Clock」として表示されます):
+
+```console
+raindrop-clock --install-desktop
+```
+
+`~/.local/share` (または `$XDG_DATA_HOME`) の下にデスクトップエントリとアイコンを書き込みます。一緒に指定したオプションは、メニューから起動するときに使われます。例: `raindrop-clock --install-desktop --theme transparent-70 --window-size 800,600`。変えるときは、もう一度実行してください。
+
+端末から `raindrop-clock [オプション]` で起動することもできます。
+
+`raindrop-clock-gui` は、ショートカットやランチャーから起動するための同じプログラムです。Windows ではコンソールのウィンドウを開かずに起動します (Windows での動作は確認していません)。`--install-desktop` は Linux 専用です。
+
+アンインストール:
+
+```console
+raindrop-clock --uninstall-desktop
+pipx uninstall raindrop-clock
+```
 
 ## 操作
 
@@ -56,13 +72,15 @@ uv run raindrop-clock
 | `--warmup SEC` | 起動時に先に進めておく秒数 (既定 40)。起動直後から時刻が読めるようにするため |
 | `--seed N` | 乱数のシード。水滴の動きと、生成する景色を再現する |
 | `--screenshot PATH` | ウィンドウを出さずに PNG を保存して終了 (`--screenshot-after SEC` でさらに進める) |
+| `--install-desktop` | アプリのメニューに登録する。一緒に指定したオプションで起動するようになる ([インストール](#インストール) を参照) |
+| `--uninstall-desktop` | アプリのメニューへの登録を削除する |
 
 例:
 
 ```console
-uv run raindrop-clock --theme transparent-70
-uv run raindrop-clock --background ~/Pictures/photo.jpg --window-size 800,600
-uv run raindrop-clock --window-frame window --fullscreen
+raindrop-clock --theme transparent-70
+raindrop-clock --background ~/Pictures/photo.jpg --window-size 800,600
+raindrop-clock --window-frame window --fullscreen
 ```
 
 計算量はウィンドウの大きさによらず一定です (内部では約 960x540 相当の解像度で計算し、表示時に拡大します)。
@@ -82,7 +100,10 @@ sudo apt install libxcb-cursor0
 ## 開発
 
 ```console
+git clone https://github.com/tos-kamiya/raindrop-clock
+cd raindrop-clock
 uv sync --extra dev
+uv run raindrop-clock
 uv run pytest
 ```
 

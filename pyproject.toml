@@ -31,6 +31,10 @@ dependencies = [
 [project.scripts]
 raindrop-clock = "raindrop_clock.app:main"
 
+# Windows ではコンソール (ターミナル) を開かずに起動する (pythonw)。他の OS では raindrop-clock と同じ
+[project.gui-scripts]
+raindrop-clock-gui = "raindrop_clock.app:main"
+
 [project.urls]
 Documentation = "https://github.com/tos-kamiya/raindrop-clock#readme"
 Issues = "https://github.com/tos-kamiya/raindrop-clock/issues"

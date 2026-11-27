@@ -17,16 +17,32 @@ A desktop clock that tells the time (`HH:MM`) with water on slanted glass. Raind
 - PySide6 and NumPy (installed automatically)
 - Linux desktop (X11 or Wayland). Developed and tested on Ubuntu with Wayland.
 
-## Getting Started
+## Installation
+
+Install it as a command with [pipx](https://pipx.pypa.io/):
 
 ```console
-git clone <this repository>
-cd raindrop-clock
-uv sync
-uv run raindrop-clock
+pipx install git+https://github.com/tos-kamiya/raindrop-clock
 ```
 
-You can also start it with `uv run python -m raindrop_clock`.
+Then add it to your desktop's application menu (it appears as "Raindrop Clock"):
+
+```console
+raindrop-clock --install-desktop
+```
+
+This writes a desktop entry and an icon under `~/.local/share` (or `$XDG_DATA_HOME`). Options given together are used when it starts from the menu, for example `raindrop-clock --install-desktop --theme transparent-70 --window-size 800,600`. Run it again to change them.
+
+You can also start it from a terminal with `raindrop-clock [options]`.
+
+`raindrop-clock-gui` is the same program for starting from a shortcut or launcher: on Windows it starts without opening a console window (Windows is not tested). `--install-desktop` is for Linux only.
+
+To uninstall:
+
+```console
+raindrop-clock --uninstall-desktop
+pipx uninstall raindrop-clock
+```
 
 ## Controls
 
@@ -56,13 +72,15 @@ You can also start it with `uv run python -m raindrop_clock`.
 | `--warmup SEC` | Seconds to simulate before the window appears, so the time is readable right away (default 40) |
 | `--seed N` | Random seed. Reproduces the droplet movement and the generated scene |
 | `--screenshot PATH` | Save a PNG without showing a window, then exit (`--screenshot-after SEC` runs the simulation longer first) |
+| `--install-desktop` | Add it to the application menu, using the other options given together. See [Installation](#installation) |
+| `--uninstall-desktop` | Remove it from the application menu |
 
 Examples:
 
 ```console
-uv run raindrop-clock --theme transparent-70
-uv run raindrop-clock --background ~/Pictures/photo.jpg --window-size 800,600
-uv run raindrop-clock --window-frame window --fullscreen
+raindrop-clock --theme transparent-70
+raindrop-clock --background ~/Pictures/photo.jpg --window-size 800,600
+raindrop-clock --window-frame window --fullscreen
 ```
 
 The amount of computation does not depend on the window size: the simulation runs at about 960x540 internally and is scaled to the window.
@@ -82,7 +100,10 @@ sudo apt install libxcb-cursor0
 ## Development
 
 ```console
+git clone https://github.com/tos-kamiya/raindrop-clock
+cd raindrop-clock
 uv sync --extra dev
+uv run raindrop-clock
 uv run pytest
 ```
 

@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import sys
 from dataclasses import replace
+from pathlib import Path
 
 from .__about__ import __version__
 from .config import Config
@@ -50,15 +51,67 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--screenshot", metavar="PATH", help="ウィンドウを出さずに PNG を保存して終了する")
     ap.add_argument("--screenshot-after", type=float, default=0, metavar="SEC",
                     help="--screenshot の前に、さらに進める秒数 (既定: 0)")
+    ap.add_argument("--install-desktop", action="store_true",
+                    help="アプリのメニューに登録する (デスクトップエントリとアイコン)。一緒に指定したオプションで起動するようになる")
+    ap.add_argument("--uninstall-desktop", action="store_true", help="アプリのメニューへの登録を削除する")
     ap.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return ap
 
 
+LAUNCH_OPTIONS = ["window_frame", "theme", "window_size", "background", "fullscreen", "cell", "fps", "warmup",
+                  "seed"]
+
+
+def launch_options(ap: argparse.ArgumentParser, args: argparse.Namespace) -> list[str]:
+    """既定値から変えた起動オプションを、コマンドラインの形に戻す (メニューからの起動用)."""
+    opts: list[str] = []
+    for dest in LAUNCH_OPTIONS:
+        value = getattr(args, dest)
+        if value == ap.get_default(dest):
+            continue
+        flag = "--" + dest.replace("_", "-")
+        if isinstance(value, bool):
+            opts.append(flag)
+        elif dest == "window_size":
+            opts += [flag, f"{value[0]},{value[1]}"]
+        elif dest == "background":
+            opts += [flag, str(Path(value).expanduser().resolve())]
+        else:
+            opts += [flag, f"{value:g}" if isinstance(value, float) else str(value)]
+    return opts
+
+
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    ap = build_parser()
+    args = ap.parse_args(argv)
     if args.cell < 2 or args.cell % 2:
         print("--cell は 2 以上の偶数にしてください", file=sys.stderr)
         return 2
+    if args.install_desktop or args.uninstall_desktop:
+        if args.install_desktop and args.uninstall_desktop:
+            print("--install-desktop と --uninstall-desktop は同時に指定できません", file=sys.stderr)
+            return 2
+        if args.screenshot:
+            print("--screenshot は --install-desktop / --uninstall-desktop と同時に指定できません", file=sys.stderr)
+            return 2
+        if not sys.platform.startswith("linux"):
+            print("--install-desktop / --uninstall-desktop は Linux のデスクトップ用です", file=sys.stderr)
+            return 2
+        from . import desktop
+
+        if args.uninstall_desktop:
+            removed = desktop.uninstall()
+            for p in removed:
+                print(f"削除しました: {p}")
+            if not removed:
+                print("登録されていません")
+            return 0
+        if args.background and not Path(args.background).expanduser().is_file():
+            print(f"背景の画像が見つかりません: {args.background}", file=sys.stderr)
+            return 2
+        for p in desktop.install(launch_options(ap, args)):
+            print(f"書き込みました: {p}")
+        return 0
     if args.screenshot:
         import os
 
@@ -76,6 +129,13 @@ def main(argv: list[str] | None = None) -> int:
 
     app = QApplication.instance() or QApplication(sys.argv[:1])
     app.setApplicationName("raindrop-clock")
+    # Wayland ではこの名前 (app_id) でデスクトップエントリと結び付き、メニューのアイコンが使われる
+    app.setDesktopFileName("raindrop-clock")
+    from PySide6.QtGui import QIcon
+
+    from .desktop import ICON_SOURCE
+
+    app.setWindowIcon(QIcon(str(ICON_SOURCE)))
     cfg = replace(Config.create(args.cell, args.fps), **parse_theme(args.theme))
     background = None
     if args.background:

@@ -9,6 +9,8 @@
   - `glyph.py`: digit masks (text is rasterized with Qt).
   - `config.py`: parameters and their conversion for cell size / update rate.
   - `imaging.py`: noise, blur, and background scene helpers.
+  - `desktop.py`: desktop entry and icon for the application menu (`--install-desktop`; no Qt).
+  - `data/`: package data (the app icon `raindrop-clock.svg`).
 - `tests/`: `test_*.py`. Qt runs with `QT_QPA_PLATFORM=offscreen` (see `conftest.py`).
 - `experiments/`: development experiments (pygame). Not part of the package.
 
