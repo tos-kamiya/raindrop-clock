@@ -17,40 +17,11 @@ const MIDS = LEVELS.slice(1).map((v, i) => (v + LEVELS[i]) / 2);
 const MIST = [238, 242, 246];
 const RIM = [55, 70, 85];
 
-// Transparent theme: light from the upper left and the front, so that drops
-// look raised; with a dark rim and only a bright lower inside they look like
-// dents (light is assumed to come from above). Same values as render.py.
-const LIGHT = (() => {
-    const l = [-0.35, -0.75, 0.55];
-    const n = Math.hypot(...l);
-    return l.map(v => v / n);
-})();
-const HALF = (() => {
-    const h = [LIGHT[0], LIGHT[1], LIGHT[2] + 1];
-    const n = Math.hypot(...h);
-    return h.map(v => v / n);
-})();
-const LIGHT_XY = (() => {
-    const n = Math.hypot(LIGHT[0], LIGHT[1]);
-    return [LIGHT[0] / n, LIGHT[1] / n];
-})();
-const HIGHLIGHT_SHINE = 12.0;
-const HIGHLIGHT_GAIN = 230.0;
-const RIM_ASYM = 0.4;
-const RIM_GAIN = 150.0;
-const CAUSTIC_GAIN = 60.0;
-const SHADOW_DY = 2, SHADOW_DX = 1; // shading-grid pixels, down and right
-const SHADOW_ALPHA = 30.0;
-const SHEEN_GAIN = 0.0;
-let SPEC_LUT = null; // d^HIGHLIGHT_SHINE over d in [0, 1], built after LUT_N is defined
-
 const LUT_N = 4096;
 // rim = (1 - nz)^0.8 and rim^1.5, tabulated over 1 - nz in [0, 1]
 const RIM_LUT = new Float32Array(LUT_N + 1);
 const RIM15_LUT = new Float32Array(LUT_N + 1);
-SPEC_LUT = new Float32Array(LUT_N + 1);
 for (let i = 0; i <= LUT_N; i++) {
-    SPEC_LUT[i] = (i / LUT_N) ** HIGHLIGHT_SHINE;
     RIM_LUT[i] = (i / LUT_N) ** 0.8;
     RIM15_LUT[i] = RIM_LUT[i] ** 1.5;
 }
@@ -286,20 +257,8 @@ export class Renderer {
             for (let x = 0; x < mw; x++) {
                 const p = y * mw + x;
                 const fv = f[p];
-                if (!(fv > thr)) {
-                    // faint shadow of the drops, offset to the lower right
-                    if (!scene && y >= SHADOW_DY && x >= SHADOW_DX) {
-                        const sv = clamp01((f[p - SHADOW_DY * mw - SHADOW_DX] - T) / 0.08 + 0.5);
-                        if (sv > 0) {
-                            const o = p * 4;
-                            out[o] = RIM[0];
-                            out[o + 1] = RIM[1];
-                            out[o + 2] = RIM[2];
-                            out[o + 3] = SHADOW_ALPHA * sv;
-                        }
-                    }
+                if (!(fv > thr))
                     continue;
-                }
                 const gy = y > 0 && y < mh - 1 ? (hgt[p + mw] - hgt[p - mw]) * 0.5 : 0;
                 const gx = x > 0 && x < mw - 1 ? (hgt[p + 1] - hgt[p - 1]) * 0.5 : 0;
                 const inside = clamp01((fv - T) / 0.08 + 0.5);
@@ -322,20 +281,12 @@ export class Renderer {
                     out[o + 2] = b > 255 ? 255 : b;
                     out[o + 3] = 255 * inside;
                 } else {
-                    const d = nx * HALF[0] + ny * HALF[1] + nz * HALF[2];
-                    const inset = 1 - rim; // pull the highlight in from the rim: (1 - rim)^2
-                    const spec = d > 0 ? SPEC_LUT[((d > 1 ? 1 : d) * LUT_N) | 0] * inset * inset : 0;
-                    const nxy = Math.sqrt(nx * nx + ny * ny);
-                    const facing = (nx * LIGHT_XY[0] + ny * LIGHT_XY[1]) / (nxy > 1e-6 ? nxy : 1e-6);
-                    const asym = 1 - RIM_ASYM * facing;
-                    const aRim = RIM_GAIN * rim * (asym < 0 ? 0 : asym > 2 ? 2 : asym);
-                    const aLight = Math.max(CAUSTIC_GAIN * caustic, HIGHLIGHT_GAIN * spec,
-                        SHEEN_GAIN * clamp01(facing) * rim);
-                    const wr = aRim / Math.max(aRim + aLight, 1e-6);
+                    const aRim = 230 * rim, aC = 120 * caustic;
+                    const wr = aRim / Math.max(aRim + aC, 1e-6);
                     out[o] = RIM[0] * wr + 255 * (1 - wr);
                     out[o + 1] = RIM[1] * wr + 255 * (1 - wr);
                     out[o + 2] = RIM[2] * wr + 255 * (1 - wr);
-                    out[o + 3] = Math.min(255, (12 + Math.max(aRim, aLight)) * inside);
+                    out[o + 3] = Math.min(255, (12 + Math.max(aRim, aC)) * inside);
                 }
             }
         }

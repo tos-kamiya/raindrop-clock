@@ -28,22 +28,6 @@ LEVELS = np.array([0.35, 0.5, 0.65, 0.8, 1.0, 1.2, 1.45, 1.75, 2.1, 2.5, 3.0, 3.
 MIST_RGB = np.array([238, 242, 246], np.float32)  # transparent テーマの曇りの色
 RIM_RGB = np.array([55, 70, 85], np.float32)  # transparent テーマの水滴の縁の色
 
-# transparent テーマのハイライト: 左上の手前からの光の映り込み。これがないと、
-# 縁が暗く下側だけ明るい水滴は「へこみ」に見える (光は上から来るものと見なされるため)
-_L = np.array([-0.35, -0.75, 0.55], np.float32)
-_L /= np.linalg.norm(_L)
-HIGHLIGHT_H = (_L + np.array([0, 0, 1], np.float32)) / np.linalg.norm(_L + np.array([0, 0, 1], np.float32))
-HIGHLIGHT_SHINE = 12.0  # 大きいほど小さく鋭い点になる
-HIGHLIGHT_GAIN = 230.0  # ハイライトの強さ (アルファ換算)
-LIGHT_XY = _L[:2] / np.linalg.norm(_L[:2])  # 光の来る向き (画面内)
-RIM_ASYM = 0.4  # 縁の暗さの偏り: 光の側は明るく、反対側は暗く
-CAUSTIC_GAIN = 60.0  # 下側の内側に集まる光の強さ (アルファ換算). 強いと「へこみ」に見える
-SHADOW_OFFSET = (2, 1)  # 水滴の影のずれ (陰影格子の画素, 下・右)
-SHADOW_ALPHA = 30.0  # 水滴の影の濃さ (濃いと金属の打ち出しのように見える)
-SHEEN_GAIN = 0.0  # 光の側の斜面の、広くぼんやりした映り込みの強さ
-RIM_GAIN = 150.0  # 縁の暗さ (アルファ換算). 強いと輪郭が硬く、水らしくなくなる
-SPEC_INSET = 2.0  # ハイライトを縁から内側へ寄せる度合い (0: 寄せない)
-
 
 def fast_len(n: int) -> int:
     """n 以上で、素因数が 2, 3, 5 だけの最小の数 (FFT が速いサイズ)."""
@@ -160,28 +144,13 @@ class Renderer:
             rgb = self.clear[sy, sx] * (1 - 0.45 * rim[:, None] ** 1.5) + 35 * caustic[:, None]
             alpha = 255 * inside
         else:
-            # 透明な水滴: 中はデスクトップが透ける。左上から光が当たる見え方にして盛り上がりを出す:
-            # 光の側の縁は明るく (ハイライト・映り込み)、反対側の縁は暗く、右下に影を落とす
-            hx, hy, hz = HIGHLIGHT_H
-            spec = np.clip(nx * hx + ny * hy + nz * hz, 0, 1) ** HIGHLIGHT_SHINE * (1 - rim) ** SPEC_INSET
-            # 縁の向き (外向き) が光の側か: -1 (反対側) .. 1 (光の側)
-            facing = (nx * LIGHT_XY[0] + ny * LIGHT_XY[1]) / np.maximum(np.sqrt(nx * nx + ny * ny), 1e-6)
-            a_rim = RIM_GAIN * rim * np.clip(1 - RIM_ASYM * facing, 0, 2)
-            a_light = np.maximum(CAUSTIC_GAIN * caustic, HIGHLIGHT_GAIN * spec)  # 白く光る部分
-            if SHEEN_GAIN > 0:
-                a_light = np.maximum(a_light, SHEEN_GAIN * np.clip(facing, 0, 1) * rim)
-            wr = (a_rim / np.maximum(a_rim + a_light, 1e-6))[:, None]
+            # 透明な水滴: 縁だけうっすら暗く、下側の内側が明るい。中はデスクトップが透ける
+            a_rim = 230 * rim
+            a_c = 120 * caustic
+            wr = (a_rim / np.maximum(a_rim + a_c, 1e-6))[:, None]
             rgb = RIM_RGB * wr + 255 * (1 - wr)
-            alpha = (12 + np.maximum(a_rim, a_light)) * inside
+            alpha = (12 + np.maximum(a_rim, a_c)) * inside
         out = np.zeros((mh, mw, 4), np.uint8)
-        if cfg.theme != "scene" and SHADOW_ALPHA > 0:
-            # 水滴の右下にうっすら影を落とす (盛り上がって見えるように)
-            dy, dx = SHADOW_OFFSET
-            sh = np.zeros_like(f)
-            sh[dy:, dx:] = np.clip((f[: mh - dy, : mw - dx] - T) / 0.08 + 0.5, 0, 1)
-            sh *= ~m
-            out[..., :3] = RIM_RGB.astype(np.uint8)
-            out[..., 3] = np.clip(SHADOW_ALPHA * sh, 0, 255).astype(np.uint8)
         out[ys, xs, :3] = np.clip(rgb, 0, 255)
         out[ys, xs, 3] = np.clip(alpha, 0, 255)
         return out
