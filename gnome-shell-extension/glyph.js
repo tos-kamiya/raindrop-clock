@@ -12,8 +12,9 @@ import PangoCairo from 'gi://PangoCairo';
 
 import {boxBlur, valueNoise} from './sim.js';
 
-const FONT_FAMILIES = 'DejaVu Sans, Liberation Sans, Arial, Helvetica, Sans';
+const FONT_FAMILIES = 'Inter, DejaVu Sans, Liberation Sans, Arial, Helvetica, Sans';
 const SS = 4; // supersampling per axis
+const FONT_WEIGHT = Pango.Weight.MEDIUM;
 
 let _surface = null;
 let _cr = null;
@@ -28,7 +29,8 @@ function context() {
 
 function makeLayout(cr, px) {
     const layout = PangoCairo.create_layout(cr);
-    const desc = Pango.FontDescription.from_string(`${FONT_FAMILIES} Bold`);
+    const desc = Pango.FontDescription.from_string(FONT_FAMILIES);
+    desc.set_weight(FONT_WEIGHT);
     desc.set_absolute_size(px * Pango.SCALE);
     layout.set_font_description(desc);
     return layout;
