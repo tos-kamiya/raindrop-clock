@@ -5,6 +5,7 @@ Raindrops land on the glass, slide down, and gather on the digits.
 
 For details on options, themes, and the experimental GNOME Shell extension,
 see the [README on GitHub](https://github.com/tos-kamiya/raindrop-clock#readme).
+You can also [try it in your browser](https://tos-kamiya.github.io/raindrop-clock/).
 
 <p align="center">
   <a href="https://pypi.org/project/raindrop-clock/">

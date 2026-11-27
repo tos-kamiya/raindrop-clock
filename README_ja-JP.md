@@ -11,6 +11,10 @@
 - 数字の部分は水が留まりやすく (親水性)、そこに溜まった水が数字になります。分が変わると、古い数字の水は玉になって垂れていき、新しい数字が描かれます
 - 位置や形には毎回ランダムなゆらぎが入るので、同じ画面は二度と現れません
 
+## ブラウザで試す
+
+Web 版が <https://tos-kamiya.github.io/raindrop-clock/> で動きます。テーマは `scene` だけで、ブラウザのウィンドウいっぱいに表示されます。ダブルクリックか F キーで全画面、スペースキーで一時停止します。
+
 ## 動作環境
 
 - Python 3.11 以上
@@ -133,6 +137,8 @@ uv sync --extra dev
 uv run raindrop-clock
 uv run pytest
 ```
+
+Web 版は `web/` にあります。シミュレーションと描画のコード (`sim.js`、`render.js`) は、シンボリックリンクで GNOME 拡張と共有しています。手元で試すには `python3 -m http.server -d web` を実行して <http://localhost:8000/> を開きます。`main` に push すると GitHub Pages に公開されます。
 
 `experiments/` には、開発途中の実験 (pygame 版) が入っています。リポジトリの決まりごとは [AGENTS.md](AGENTS.md)、リリース履歴は [release-notes.md](release-notes.md) を見てください。
 

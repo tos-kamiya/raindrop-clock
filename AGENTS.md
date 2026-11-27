@@ -12,6 +12,7 @@
   - `desktop.py`: desktop entry and icon for the application menu (`--install-desktop`; no Qt).
   - `data/`: package data (the app icon `raindrop-clock.svg`).
 - `gnome-shell-extension/`: experimental GNOME Shell extension (GJS ports of the simulation and rendering, `prefs.js`, `install.sh`). Keep its look in step with the Python package.
+- `web/`: web version for GitHub Pages (`scene` theme only). `sim.js` and `render.js` are symbolic links to the GNOME Shell extension's files; `glyph.js` is a Canvas 2D port; `fonts/` holds an OFL subset of Inter Medium (digits and colon). Deployed by `.github/workflows/pages.yml`.
 - `tests/`: `test_*.py`. Qt runs with `QT_QPA_PLATFORM=offscreen` (see `conftest.py`).
 - `experiments/`: development experiments (pygame). Not part of the package.
 
