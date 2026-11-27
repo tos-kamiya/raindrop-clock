@@ -5,6 +5,8 @@
 
     uv run python experiments/exp3_cells.py            # ウィンドウで実行
     uv run python experiments/exp3_cells.py --seed 3
+    uv run python experiments/exp3_cells.py --cell 8   # セルの解像度をタテヨコ半分に
+    uv run python experiments/exp3_cells.py --fps 10   # 更新回数 (既定 15). 少ないほど軽い
 
 キー:
     T      1分進める
@@ -39,8 +41,8 @@ from glyphlab import blur3, box_blur, scene_background, text_hydro, value_noise
 class P:
     W: int = 960
     H: int = 540
-    CELL: int = 4  # 1セル = 4px = 最小の水滴の直径
-    tick_hz: float = 30.0  # シミュレーションの刻み (1ティックで最大1セル移動)
+    CELL: int = 4  # 1セル = 4px = 最小の水滴の大きさ (--cell で変更)
+    tick_hz: float = 30.0  # シミュレーションの刻み (1ティックで最大1セル移動). 下の値は 30Hz 基準
     unit_r: float = 2.4  # 水量 1 の水滴の半径 (px). 半径 = unit_r * sqrt(水量)
 
     # 滑り出し・停止
@@ -64,7 +66,7 @@ class P:
     rain_rate: float = 6.0  # 一様な雨 (個/s)
     rain_vol: float = 2.0  # 雨粒の水量の中央値
     boost_rate: float = 40.0  # 埋まり不足の区画への追加 (個/s, 平均不足率1あたり)
-    boost_above: int = 12
+    boost_above: int = 12  # セル単位
     target_cov: float = 0.65
 
     evap: float = 0.01  # 蒸発 (水量/s)
@@ -76,6 +78,27 @@ class P:
     kernel_k: float = 3.0  # メタボールの影響範囲 (半径の何倍か). 大きいほど滑らかにつながる
     height_frac: float = 0.5
     edge_noise: float = 0.45
+    fric_scale: float = 6.0  # 摩擦ムラの細かさ (セル単位)
+
+    @classmethod
+    def for_cell(cls, cell: int, hz: float = 30.0) -> "P":
+        """セルの大きさ・更新回数を変えた設定.
+
+        4px セル・30Hz を基準に、px 単位の見た目と px/秒 の速さを保つように換算する.
+        """
+        p = cls()
+        s = cell / p.CELL
+        f = p.tick_hz / hz  # 1 ティックが基準の何倍の時間か
+        p.CELL = cell
+        p.tick_hz = hz
+        p.unit_r *= s  # 最小の水滴はセルに比例して大きくなる
+        # 1 秒あたりに進む距離 (px) を保つ (1 を超える分は表現できないので頭打ち)
+        p.p_move = min(1.0, p.p_move * f / s)
+        p.spread = min(0.24, p.spread * f)  # 拡散は 0.25 を超えると不安定になる
+        p.boost_above = max(1, round(p.boost_above / s))
+        p.fric_scale /= s
+        p.rain_rate /= s * s  # 1 粒の面積が s^2 倍になるので数を減らす
+        return p
 
 
 class CellSim:
@@ -88,7 +111,7 @@ class CellSim:
         self.mv = np.zeros(shape, bool)  # 動いている水滴か
         self.rest = np.zeros(shape, np.float32)  # 再び動けるまでの残り時間
         self.wet = np.zeros(shape, np.float32)  # 濡れた跡 (曇りが取れる)
-        self.fric = (1 + p.fric_var * (2 * value_noise(shape, 6, rng) - 1)).astype(np.float32)
+        self.fric = (1 + p.fric_var * (2 * value_noise(shape, max(2.0, p.fric_scale), rng) - 1)).astype(np.float32)
         r = p.cohesion_reach
         offs = [(dy, dx) for dy in range(-r, r + 1) for dx in range(-r, r + 1) if (dy or dx) and dy * dy + dx * dx <= r * r]
         self.offs = np.array(offs)
@@ -324,9 +347,10 @@ def upsample2(a: np.ndarray) -> np.ndarray:
 
 
 class Renderer:
-    MB = 2  # 陰影計算の格子 (px) = セルの半分
     def __init__(self, p: P, sim: CellSim):
         self.p = p
+        self.MB = 2  # 陰影計算の格子 (px). セルの大きさによらず固定
+        self.up = p.CELL // self.MB  # セル 1 つが陰影格子の何画素分か
         # しきい値: 核半径 k*r のとき、単独の水滴の見かけの半径が r になる値
         self.T = float((1 - 1 / p.kernel_k**2) ** 2)
         mw, mh = p.W // self.MB, p.H // self.MB
@@ -334,16 +358,17 @@ class Renderer:
         self.clear = blur3(scene, 1)
         fog = blur3(blur3(scene, 6), 6)
         self.fogged = fog * (1 - p.fog) + 245 * p.fog
-        k = p.CELL // self.MB
-        self.clear_c = blur3(self.clear, k)[::k, ::k].copy()
-        self.fogged_c = self.fogged[::k, ::k].copy()
+        k = self.up
+        # セル格子の大きさに揃える (画面がセルで割り切れないときは端を切る)
+        self.clear_c = blur3(self.clear, k)[::k, ::k][: sim.gh, : sim.gw].copy()
+        self.fogged_c = self.fogged[::k, ::k][: sim.gh, : sim.gw].copy()
         # メタボールの場を FFT で一括計算するための準備
         self.rq_step = 0.25  # 半径 (セル単位) の量子化
         self.rmax = 5.0
         self.pad = int(np.ceil(p.kernel_k * self.rmax)) + 1
         # セル格子 (余白付き). FFT が速いように 2,3,5 だけで割り切れるサイズにする
         self.fshape = (fast_len(sim.gh + self.pad), fast_len(sim.gw + self.pad))
-        self.mshape = (self.fshape[0] * 2, self.fshape[1] * 2)  # 陰影格子 (MB = セルの半分)
+        self.mshape = (self.fshape[0] * self.up, self.fshape[1] * self.up)  # 陰影格子
         self.kfft: dict[float, np.ndarray] = {}
         self.font = pygame.font.Font(None, 20)
 
@@ -355,10 +380,11 @@ class Renderer:
         K = self.kfft.get(rq)
         if K is None:
             H, W = self.mshape
-            # 水滴は 2x2 画素の左上に置くので、核を半画素ずらしてセルの中心に合わせる
-            yy = np.fft.fftfreq(H, 1 / H)[:, None] - 0.5
-            xx = np.fft.fftfreq(W, 1 / W)[None, :] - 0.5
-            R = self.p.kernel_k * rq * 2  # 核半径 k*r を陰影格子 (セルの半分) 単位に
+            # 水滴はセル (up x up 画素) の左上に置くので、核をずらしてセルの中心に合わせる
+            sh = (self.up - 1) / 2
+            yy = np.fft.fftfreq(H, 1 / H)[:, None] - sh
+            xx = np.fft.fftfreq(W, 1 / W)[None, :] - sh
+            R = self.p.kernel_k * rq * self.up  # 核半径 k*r を陰影格子の単位に
             d2 = (xx * xx + yy * yy) / (R * R)
             k = np.clip(1 - d2, 0, None) ** 2
             K = self.kfft[rq] = np.fft.rfft2(k).astype(np.complex64)
@@ -373,11 +399,12 @@ class Renderer:
         mids = (self.LEVELS[1:] + self.LEVELS[:-1]) / 2
         lv = np.searchsorted(mids, rc)
         lv[sim.w <= 0] = -1
-        # セル格子の FFT を縦に 2 回並べ、列は k mod W で拾うと、
-        # 「2画素おきに置いた」陰影格子の rFFT (2H, W+1) になる
-        rows = np.r_[0:H, 0:H]
-        cols = np.arange(W + 1) % W
-        accf = np.zeros((2 * H, W + 1), np.complex64)
+        # セル格子の FFT を縦に up 回並べ、列は k mod W で拾うと、
+        # 「up 画素おきに置いた」陰影格子の rFFT になる
+        u = self.up
+        rows = np.tile(np.arange(H), u)
+        cols = np.arange(W * u // 2 + 1) % W
+        accf = np.zeros((u * H, W * u // 2 + 1), np.complex64)
         accr = np.zeros_like(accf)
         for li in np.unique(lv[lv >= 0]):
             r = float(self.LEVELS[li])
@@ -386,8 +413,8 @@ class Renderer:
             F = np.fft.fft2(ind).astype(np.complex64)[rows][:, cols] * self._kernel_fft(r)
             accf += F
             accr += F * np.float32(r * p.CELL / self.MB)  # 高さは陰影格子単位の半径
-        f = np.fft.irfft2(accf, self.mshape)[: sim.gh * 2, : sim.gw * 2]
-        fr = np.fft.irfft2(accr, self.mshape)[: sim.gh * 2, : sim.gw * 2]
+        f = np.fft.irfft2(accf, self.mshape)[: sim.gh * u, : sim.gw * u]
+        fr = np.fft.irfft2(accr, self.mshape)[: sim.gh * u, : sim.gw * u]
         return f.astype(np.float32), fr.astype(np.float32)
 
     def water_layer(self, sim: CellSim) -> pygame.Surface:
@@ -416,8 +443,8 @@ class Renderer:
         rgba = np.zeros((mh, mw, 4), np.uint8)
         rgba[ys, xs, :3] = np.clip(rgb, 0, 255)
         rgba[ys, xs, 3] = np.clip(255 * inside, 0, 255)
-        layer = pygame.image.frombuffer(rgba.tobytes(), (mw, mh), "RGBA")
-        return pygame.transform.smoothscale(layer, (p.W, p.H))
+        # 陰影格子の解像度のまま返す (背景と重ねてから 1 回だけ画面サイズに拡大する)
+        return pygame.image.frombuffer(rgba.tobytes(), (mw, mh), "RGBA")
 
     def draw(self, screen: pygame.Surface, sim: CellSim, debug: bool, label: str, water: pygame.Surface):
         p = self.p
@@ -429,8 +456,10 @@ class Renderer:
             img[..., 1:] -= sim.h[..., None] * 30
         img = np.clip(img, 0, 255).astype(np.uint8)
         base = pygame.image.frombuffer(img.tobytes(), (img.shape[1], img.shape[0]), "RGB")
-        screen.blit(pygame.transform.smoothscale(base, (p.W, p.H)), (0, 0))
-        screen.blit(water, (0, 0))
+        # 背景と水を陰影格子の解像度で重ね、画面サイズへの拡大は 1 回だけ
+        canvas = pygame.transform.smoothscale(base, water.get_size())
+        canvas.blit(water, (0, 0))
+        screen.blit(pygame.transform.smoothscale(canvas, (p.W, p.H)), (0, 0))
         if debug:
             for (x0, y0, x1, y1), cv in zip(sim.rects, sim.cov):
                 col = (40, 160, 70) if cv >= p.target_cov else (220, 80, 40)
@@ -447,12 +476,14 @@ def main():
     ap.add_argument("--shots", default="")
     ap.add_argument("--advance-at", default="")
     ap.add_argument("--debug", action="store_true")
+    ap.add_argument("--cell", type=int, default=4, help="セルの大きさ (px). 8 で解像度タテヨコ半分")
+    ap.add_argument("--fps", type=float, default=15, help="更新回数 (シミュレーション・描画とも)")
     args = ap.parse_args()
 
     seed = args.seed if args.seed is not None else int(time.time())
     print(f"seed={seed}")
     rng = np.random.default_rng(seed)
-    p = P()
+    p = P.for_cell(args.cell, args.fps)
     pygame.init()
     screen = pygame.display.set_mode((p.W, p.H))
     pygame.display.set_caption("waterclock experiment 3 (cells)")
@@ -484,7 +515,7 @@ def main():
             if t >= shots[0]:
                 shots.pop(0)
                 ren.draw(screen, sim, args.debug, f"t={t:.0f}s {sim.text}", ren.water_layer(sim))
-                path = out / f"exp3_t{int(t):03d}.png"
+                path = out / f"exp3_c{p.CELL}_t{int(t):03d}.png"
                 pygame.image.save(screen, str(path))
                 print(path, f"wet cells={int((sim.w > 0).sum())} cov={sim.cov.mean():.2f}")
         el = time.perf_counter() - t0
@@ -494,13 +525,17 @@ def main():
     debug = args.debug
     paused = False
     clock = pygame.time.Clock()
-    acc = 0.0
     water = ren.water_layer(sim)
+    dirty = True  # 描き直しが必要か
+    busy = 0.0  # 計算に使った時間 (負荷の目安)
+    t_report = time.perf_counter()
+    load = 0.0
     while True:
         for e in pygame.event.get():
             if e.type == pygame.QUIT or (e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE):
                 return
             if e.type == pygame.KEYDOWN:
+                dirty = True
                 if e.key == pygame.K_t:
                     offset += dt.timedelta(minutes=1)
                 elif e.key == pygame.K_d:
@@ -509,19 +544,26 @@ def main():
                     paused = not paused
                 elif e.key == pygame.K_F11:
                     pygame.display.toggle_fullscreen()
+            elif e.type in (pygame.WINDOWEXPOSED, pygame.VIDEOEXPOSE):
+                dirty = True
+        t0 = time.perf_counter()
         if now_text() != sim.text:
             sim.set_text(now_text())
-        acc += min(clock.tick(60) / 1000, 0.1)
-        ticked = False
-        while acc >= DT:
-            acc -= DT
-            if not paused:
-                sim.tick()
-                ticked = True
-        if ticked:
-            water = ren.water_layer(sim)  # 水の形はティックごとにしか変わらない
-        ren.draw(screen, sim, debug, f"{sim.text}  fps={clock.get_fps():.0f}", water)
-        pygame.display.flip()
+        # 1 フレーム = 1 ティック. 一時停止中で変化もなければ何もしない
+        if not paused:
+            sim.tick()
+            water = ren.water_layer(sim)
+            dirty = True
+        if dirty:
+            label = f"{sim.text}  fps={clock.get_fps():.0f}  load={load:.0%}"
+            ren.draw(screen, sim, debug, label, water)
+            pygame.display.flip()
+            dirty = False
+        busy += time.perf_counter() - t0
+        now = time.perf_counter()
+        if now - t_report >= 1.0:
+            load, busy, t_report = busy / (now - t_report), 0.0, now
+        clock.tick(p.tick_hz)  # 残りの時間は休む
 
 
 if __name__ == "__main__":
