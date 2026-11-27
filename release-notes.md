@@ -1,5 +1,17 @@
 # waterclock2 Release Notes
 
+## 0.2.0 - 2026-11-28
+
+- Add `--background IMAGE` to use an image file (PNG, JPEG, and so on) as
+  the scene behind the fogged glass instead of the generated one. The image
+  keeps its aspect ratio, is scaled to cover the window, and is cropped
+  around its center. An unreadable file is an error. The option applies to
+  the `scene` theme only; with a transparent theme it is ignored with a
+  warning.
+- Add `--window-size W,H` (for example `--window-size 800,600`; `800x600`
+  is also accepted). `--size` keeps working as an alias.
+- `--seed` also reproduces the generated background scene.
+
 ## 0.1.0 - 2026-11-28
 
 - First release. A desktop clock that shows the time (`HH:MM`) with water on
