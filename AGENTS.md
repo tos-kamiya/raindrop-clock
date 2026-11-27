@@ -11,6 +11,7 @@
   - `imaging.py`: noise, blur, and background scene helpers.
   - `desktop.py`: desktop entry and icon for the application menu (`--install-desktop`; no Qt).
   - `data/`: package data (the app icon `raindrop-clock.svg`).
+- `gnome-shell-extension/`: experimental GNOME Shell extension (GJS ports of the simulation and rendering, `prefs.js`, `install.sh`). Keep its look in step with the Python package.
 - `tests/`: `test_*.py`. Qt runs with `QT_QPA_PLATFORM=offscreen` (see `conftest.py`).
 - `experiments/`: development experiments (pygame). Not part of the package.
 
