@@ -15,6 +15,9 @@ import {boxBlur, valueNoise} from './sim.js';
 const FONT_FAMILIES = 'Inter, DejaVu Sans, Liberation Sans, Arial, Helvetica, Sans';
 const SS = 4; // supersampling per axis
 const FONT_WEIGHT = Pango.Weight.MEDIUM;
+// Inter's open six and open nine, so that 6 and 9 stand apart from 5 and 8
+// (the Python package and the web version bundle a font with them built in)
+const FONT_FEATURES = 'cv03 1, cv04 1';
 
 let _surface = null;
 let _cr = null;
@@ -33,6 +36,9 @@ function makeLayout(cr, px) {
     desc.set_weight(FONT_WEIGHT);
     desc.set_absolute_size(px * Pango.SCALE);
     layout.set_font_description(desc);
+    const attrs = new Pango.AttrList();
+    attrs.insert(Pango.attr_font_features_new(FONT_FEATURES));
+    layout.set_attributes(attrs);
     return layout;
 }
 

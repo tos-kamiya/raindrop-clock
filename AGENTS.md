@@ -10,9 +10,10 @@
   - `config.py`: parameters and their conversion for cell size / update rate.
   - `imaging.py`: noise, blur, and background scene helpers.
   - `desktop.py`: desktop entry and icon for the application menu (`--install-desktop`; no Qt).
-  - `data/`: package data (the app icon `raindrop-clock.svg`).
+  - `data/`: package data (the app icon `raindrop-clock.svg`; `fonts/` holds the bundled digit font, see `tools/`).
 - `gnome-shell-extension/`: experimental GNOME Shell extension (GJS ports of the simulation and rendering, `prefs.js`, `install.sh`). Keep its look in step with the Python package.
-- `web/`: web version for GitHub Pages (`scene` theme only). `sim.js` and `render.js` are symbolic links to the GNOME Shell extension's files; `glyph.js` is a Canvas 2D port; `fonts/` holds an OFL subset of Inter Medium (digits and colon). Deployed by `.github/workflows/pages.yml`.
+- `web/`: web version for GitHub Pages (`scene` theme only). `sim.js` and `render.js` are symbolic links to the GNOME Shell extension's files; `glyph.js` is a Canvas 2D port; `fonts/` holds the same digit font as a WOFF2 file. Deployed by `.github/workflows/pages.yml`.
+- `tools/`: `make_digit_font.py` makes the bundled digit font "Raindrop Alegreya" (an OFL subset of Alegreya Sans SC Medium with its lining figures as the default digits) for both `data/fonts/` and `web/fonts/`. The GNOME Shell extension cannot bundle a font, so it uses the installed Inter with the open six and open nine (`cv03`, `cv04`); this is the one intended difference in look.
 - `tests/`: `test_*.py`. Qt runs with `QT_QPA_PLATFORM=offscreen` (see `conftest.py`).
 - `experiments/`: development experiments (pygame). Not part of the package.
 

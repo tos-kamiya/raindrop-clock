@@ -31,3 +31,14 @@ def test_same_seed_same_map_different_seed_different_map():
     c, _ = glyph_map("12:34", GW, GH, np.random.default_rng(6))
     assert np.array_equal(a, b)
     assert not np.array_equal(a, c)  # 毎回ゆらぎが入る
+
+
+def test_bundled_digit_font_is_used():
+    from PySide6.QtGui import QFont, QFontInfo
+
+    from raindrop_clock.glyph import FONT_FAMILIES, load_bundled_font
+
+    assert load_bundled_font()
+    font = QFont()
+    font.setFamilies(FONT_FAMILIES)
+    assert QFontInfo(font).family() == "Raindrop Alegreya"

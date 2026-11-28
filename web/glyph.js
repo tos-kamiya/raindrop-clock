@@ -9,7 +9,7 @@
 
 import {boxBlur, valueNoise} from './sim.js';
 
-export const FONT_FAMILIES = '"Raindrop Inter", Inter, "DejaVu Sans", "Liberation Sans", Arial, Helvetica, sans-serif';
+export const FONT_FAMILIES = '"Raindrop Alegreya", Inter, "DejaVu Sans", "Liberation Sans", Arial, Helvetica, sans-serif';
 const FONT_WEIGHT = 500;
 const SS = 4; // supersampling per axis
 

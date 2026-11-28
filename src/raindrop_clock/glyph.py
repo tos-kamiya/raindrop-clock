@@ -8,16 +8,31 @@
 
 from __future__ import annotations
 
+from functools import cache
+from importlib import resources
+
 import numpy as np
-from PySide6.QtCore import QPointF
-from PySide6.QtGui import QColor, QFont, QFontMetricsF, QImage, QPainter
+from PySide6.QtCore import QByteArray, QPointF
+from PySide6.QtGui import QColor, QFont, QFontDatabase, QFontMetricsF, QImage, QPainter
 
 from .imaging import box_blur, value_noise
 
 BBox = tuple[int, int, int, int]  # (x, y, w, h) 格子単位
 
-FONT_FAMILIES = ["Inter", "DejaVu Sans", "Liberation Sans", "Arial", "Helvetica", "Sans Serif"]
+# 同梱の "Raindrop Alegreya" は Alegreya Sans SC Medium の数字だけのサブセットで、
+# 高さのそろった数字 (lnum) を標準にしてある (tools/make_digit_font.py)。5 と 6、
+# 8 と 9 が水になっても見分けやすいように。
+FONT_FILE = "fonts/RaindropAlegreya-Medium-digits.ttf"
+FONT_FAMILIES = ["Raindrop Alegreya", "Inter", "DejaVu Sans", "Liberation Sans", "Arial", "Helvetica", "Sans Serif"]
+FONT_FEATURES = ["cv03", "cv04"]  # 同梱フォントが使えず Inter になったとき、開いた 6 と 9 にする
 FONT_WEIGHT = 500  # 文字の太さ (400: 標準, 500: 中太, 700: 太字)
+
+
+@cache
+def load_bundled_font() -> bool:
+    """同梱フォントをアプリケーションに登録する (1 回だけ). 登録できたら True."""
+    data = resources.files("raindrop_clock").joinpath("data", FONT_FILE).read_bytes()
+    return QFontDatabase.addApplicationFontFromData(QByteArray(data)) >= 0
 
 
 def _image_to_array(img: QImage) -> np.ndarray:
@@ -63,8 +78,11 @@ def glyph_map(
     呼ぶたびに文字ごとの位置・角度・縁の崩れ方がランダムに変わるので、
     同じ数字でも毎回違う形になる。
     """
+    load_bundled_font()
     font = QFont()
     font.setFamilies(FONT_FAMILIES)
+    for tag in FONT_FEATURES:
+        font.setFeature(QFont.Tag(tag), 1)
     font.setWeight(QFont.Weight(FONT_WEIGHT))
     font.setStyleStrategy(QFont.StyleStrategy.PreferAntialias)
     # 大きさ: 数字の高さが gh * height_frac * 0.72、かつ全体の幅が画面の width_frac に収まるように
