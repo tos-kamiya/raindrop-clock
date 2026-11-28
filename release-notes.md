@@ -1,16 +1,26 @@
 # raindrop-clock Release Notes
 
+## 0.5.1 - 2026-11-28
+
+- The digits use the old-style figures of Alegreya Sans SC: 5 sits low and 6
+  stands tall, so 5 and 6, and 8 and 9, are easier to tell apart in water.
+- The digits are bundled as images of their shapes instead of a font file,
+  so no font is needed to draw them.
+- The experimental GNOME Shell extension draws the same digits as the app
+  (it used Inter, when installed). Install it again with
+  `gnome-shell-extension/install.sh` to update it.
+
 ## 0.5.0 - 2026-11-28
 
-- The digits take the shapes of Alegreya Sans SC (SIL Open Font License),
-  bundled as digit images, so they look the same on every system and no font
-  needs to be installed. Its old-style figures set 5 low and 6 tall, so 5
-  and 6, and 8 and 9, are easier to tell apart once they turn into water.
+- The digits are drawn in a bundled font, a digit subset of Alegreya Sans SC
+  (SIL Open Font License), so they look the same on every system and 5 and
+  6, and 8 and 9, are easier to tell apart once they turn into water.
   Before, the clock used a bold sans-serif font installed on the system,
   such as DejaVu Sans Bold.
 - A web version runs in the browser:
   https://tos-kamiya.github.io/raindrop-clock/ (scene theme only).
-- The experimental GNOME Shell extension draws the same digits as the app.
+- The experimental GNOME Shell extension draws the digits in Inter Medium
+  when it is installed, with the open forms of 6 and 9.
 
 ## 0.4.1 - 2026-11-28
 
