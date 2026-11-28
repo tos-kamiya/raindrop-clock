@@ -16,7 +16,7 @@ You can also [try it in your browser](https://tos-kamiya.github.io/raindrop-cloc
   </a>
 </p>
 
-![raindrop-clock screenshot](https://github.com/tos-kamiya/raindrop-clock/blob/main/screenshot1.png?raw=True)
+![raindrop-clock screenshot](https://github.com/tos-kamiya/raindrop-clock/blob/main/screenshot-web.png?raw=True)
 
 - The water is simulated on a grid of cells. One cell is the smallest droplet,
   and droplets move one cell at a time.
