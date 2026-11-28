@@ -17,7 +17,7 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {createConfig, Rng, WaterSim} from './sim.js';
-import {glyphMap} from './glyph.js';
+import {makeGlyphMap} from './glyph.js';
 import {Renderer} from './render.js';
 
 const LOGICAL_AREA = 960 * 540;
@@ -110,9 +110,16 @@ function createIndicator(extension) {
     return indicator;
 }
 
+/** Read digits.json (the digit grids) next to this file. */
+function loadDigits(dir) {
+    const [, bytes] = GLib.file_get_contents(GLib.build_filenamev([dir, 'digits.json']));
+    return JSON.parse(new TextDecoder().decode(bytes));
+}
+
 class RaindropClock {
     constructor(extension) {
         this._extension = extension;
+        this._glyphMap = makeGlyphMap(loadDigits(extension.path));
         this._settings = extension.getSettings();
         this._rng = new Rng();
         this._sim = null;
@@ -183,7 +190,7 @@ class RaindropClock {
         this._cancelRender();
         const size = logicalSize(this._settings.get_int('width'), this._settings.get_int('height'));
         const cfg = this._config(size);
-        this._sim = new WaterSim(cfg, this._rng, nowText(), glyphMap);
+        this._sim = new WaterSim(cfg, this._rng, nowText(), this._glyphMap);
         this._renderer = null;
         this._warmupLeft = Math.floor(WARMUP_SECONDS * cfg.tick_hz);
     }

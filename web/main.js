@@ -7,7 +7,7 @@
 // file drives them and draws the two RGBA layers on a canvas.
 
 import {createConfig, Rng, WaterSim} from './sim.js';
-import {FONT_FAMILIES, glyphMap} from './glyph.js';
+import {makeGlyphMap} from './glyph.js';
 import {Renderer} from './render.js';
 
 const LOGICAL_AREA = 960 * 540;
@@ -28,6 +28,7 @@ const baseCtx = baseCanvas.getContext('2d');
 const waterCtx = waterCanvas.getContext('2d');
 
 let rng = new Rng(seed);
+let glyphMap = null; // set by start() once digits.json is loaded
 let sim = null;
 let renderer = null;
 let warmupLeft = 0;
@@ -151,11 +152,8 @@ document.addEventListener('fullscreenchange', () =>
     document.body.classList.toggle('fullscreen', Boolean(document.fullscreenElement)));
 
 async function start() {
-    try {
-        await document.fonts.load(`500 100px ${FONT_FAMILIES}`, '0123456789:');
-    } catch {
-        // fall back to the other fonts in the list
-    }
+    const res = await fetch('digits.json');
+    glyphMap = makeGlyphMap(await res.json());
     resizeCanvas();
     rebuild();
     setInterval(onTick, Math.round(1000 / FPS));

@@ -15,7 +15,7 @@ from raindrop_clock.simulation import WaterSim
 
 @pytest.fixture(scope="session", autouse=True)
 def qapp():
-    """文字の描画 (数字のマスク) とウィンドウに Qt のアプリケーションが必要."""
+    """ウィンドウ (と画面写真) に Qt のアプリケーションが必要."""
     app = QApplication.instance() or QApplication([])
     yield app
 

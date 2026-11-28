@@ -7,6 +7,9 @@ on:
       - "web/**"
       - "gnome-shell-extension/sim.js"
       - "gnome-shell-extension/render.js"
+      - "gnome-shell-extension/glyph.js"
+      - "src/raindrop_clock/data/digits.json"
+      - "src/raindrop_clock/data/digits-OFL.txt"
       - "src/raindrop_clock/data/raindrop-clock.svg"
       - ".github/workflows/pages.yml"
   workflow_dispatch:

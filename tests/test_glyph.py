@@ -33,12 +33,21 @@ def test_same_seed_same_map_different_seed_different_map():
     assert not np.array_equal(a, c)  # 毎回ゆらぎが入る
 
 
-def test_bundled_digit_font_is_used():
-    from PySide6.QtGui import QFont, QFontInfo
 
-    from raindrop_clock.glyph import FONT_FAMILIES, load_bundled_font
+def test_bundled_digit_grids_cover_the_clock_text():
+    from raindrop_clock.glyph import load_digits
 
-    assert load_bundled_font()
-    font = QFont()
-    font.setFamilies(FONT_FAMILIES)
-    assert QFontInfo(font).family() == "Raindrop Alegreya"
+    ref, glyphs = load_digits()
+    assert set(glyphs) == set("0123456789:")
+    assert ref > 0
+    for g in glyphs.values():
+        assert g.cov.ndim == 2 and 0 <= g.cov.min() and g.cov.max() <= 1
+        assert g.cov.max() > 0.9  # 字形が入っている
+
+
+def test_six_stands_taller_than_five():
+    """オールドスタイル数字: 5 は下に、6 は上に出る."""
+    _, b5 = glyph_map("55:55", GW, GH, np.random.default_rng(0), char_jitter=0)
+    _, b6 = glyph_map("66:66", GW, GH, np.random.default_rng(0), char_jitter=0)
+    assert b6[0][1] < b5[0][1]  # 6 の上端が高い
+    assert b5[0][1] + b5[0][3] > b6[0][1] + b6[0][3]  # 5 の下端が低い

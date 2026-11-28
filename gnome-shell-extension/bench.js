@@ -5,10 +5,13 @@ import GLib from 'gi://GLib';
 import System from 'system';
 
 import {createConfig, Rng, WaterSim} from './sim.js';
-import {glyphMap} from './glyph.js';
+import {makeGlyphMap} from './glyph.js';
 import {Renderer} from './render.js';
 
 const [outPath = 'bench.png', theme = 'scene', secs = '40'] = ARGV;
+const [benchPath] = GLib.filename_from_uri(import.meta.url);
+const digitsPath = GLib.build_filenamev([GLib.path_get_dirname(benchPath), 'digits.json']);
+const glyphMap = makeGlyphMap(JSON.parse(new TextDecoder().decode(GLib.file_get_contents(digitsPath)[1])));
 const cfg = createConfig(8, 15, [960, 540], {theme});
 const rng = new Rng(1);
 let t0 = Date.now();

@@ -1,8 +1,8 @@
-RaindropAlegreya-Medium-digits.* ("Raindrop Alegreya") is a modified
-version of Alegreya Sans SC Medium,
-https://github.com/huertatipografica/Alegreya-Sans : a subset with the
-digits and the colon only, in which the lining figures (lnum) are the
-default digits. It is made by tools/make_digit_font.py.
+digits.json holds coverage grids of the digits and the colon rasterized
+from Alegreya Sans SC Medium (default old-style figures),
+https://github.com/huertatipografica/Alegreya-Sans , by
+tools/make_digit_grid.py. It is distributed under the SIL Open Font
+License, Version 1.1, below.
 
 Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)
 

@@ -6,14 +6,14 @@
   - `window.py`: Qt window (frameless / translucent, menu, input).
   - `simulation.py`: cell-based water simulation (NumPy only).
   - `render.py`: renders the simulation to RGBA arrays (NumPy only).
-  - `glyph.py`: digit masks (text is rasterized with Qt).
+  - `glyph.py`: digit masks, drawn from the digit grids in `data/digits.json` (NumPy only).
   - `config.py`: parameters and their conversion for cell size / update rate.
   - `imaging.py`: noise, blur, and background scene helpers.
   - `desktop.py`: desktop entry and icon for the application menu (`--install-desktop`; no Qt).
-  - `data/`: package data (the app icon `raindrop-clock.svg`; `fonts/` holds the bundled digit font, see `tools/`).
-- `gnome-shell-extension/`: experimental GNOME Shell extension (GJS ports of the simulation and rendering, `prefs.js`, `install.sh`). Keep its look in step with the Python package.
-- `web/`: web version for GitHub Pages (`scene` theme only). `sim.js` and `render.js` are symbolic links to the GNOME Shell extension's files; `glyph.js` is a Canvas 2D port; `fonts/` holds the same digit font as a WOFF2 file. Deployed by `.github/workflows/pages.yml`.
-- `tools/`: `make_digit_font.py` makes the bundled digit font "Raindrop Alegreya" (an OFL subset of Alegreya Sans SC Medium with its lining figures as the default digits) for both `data/fonts/` and `web/fonts/`. The GNOME Shell extension cannot bundle a font, so it uses the installed Inter with the open six and open nine (`cv03`, `cv04`); this is the one intended difference in look.
+  - `data/`: package data (the app icon `raindrop-clock.svg`; `digits.json`, coverage grids of the digits and the colon, with its license `digits-OFL.txt`).
+- `gnome-shell-extension/`: experimental GNOME Shell extension (GJS ports of the simulation, rendering and digit masks, `prefs.js`, `install.sh`). `digits.json` and `digits-OFL.txt` are symbolic links to the package data; `install.sh` copies the files they point to. Keep its look in step with the Python package.
+- `web/`: web version for GitHub Pages (`scene` theme only). `sim.js`, `render.js` and `glyph.js` are symbolic links to the GNOME Shell extension's files, and `digits.json` and `digits-OFL.txt` to the package data. Deployed by `.github/workflows/pages.yml`.
+- `tools/`: `make_digit_grid.py` rasterizes the digits and the colon of Alegreya Sans SC Medium (OFL, old-style figures) into `data/digits.json`. All three versions draw the digits from it, so none needs a font at run time.
 - `tests/`: `test_*.py`. Qt runs with `QT_QPA_PLATFORM=offscreen` (see `conftest.py`).
 - `experiments/`: development experiments (pygame). Not part of the package.
 
