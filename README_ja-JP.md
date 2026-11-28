@@ -4,7 +4,9 @@
 
 斜めになったガラスの面に雨粒が落ち、流れ、溜まって、時刻 (`HH:MM`) を描くデスクトップ時計です。
 
-![raindrop-clock のスクリーンショット](screenshot1.png)
+![ブラウザで動く raindrop-clock の Web 版](screenshot-web.png)
+
+**ブラウザで試す: <https://tos-kamiya.github.io/raindrop-clock/>**
 
 - ガラス面を格子 (セル) に分けた水のシミュレーションで動いています。1 セルが最小の水滴で、水滴の移動もセル単位です
 - 雨粒はガラスのランダムな位置に落ちます。ほとんどの時間は止まっていて、たまにスッと流れます

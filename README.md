@@ -4,7 +4,9 @@
 
 A desktop clock that tells the time (`HH:MM`) with water on slanted glass. Raindrops land on the glass, slide down, and gather on the digits.
 
-![raindrop-clock screenshot](screenshot1.png)
+![raindrop-clock web version in a browser](screenshot-web.png)
+
+**Try it in your browser: <https://tos-kamiya.github.io/raindrop-clock/>**
 
 - The water is simulated on a grid of cells. One cell is the smallest droplet, and droplets move one cell at a time.
 - Raindrops land at random places on the glass. Most of the time they stay still, and now and then they slide down.
