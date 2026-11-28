@@ -13,13 +13,17 @@ A desktop clock that tells the time (`HH:MM`) with water on slanted glass. Raind
 - Water clings to the digits (they are hydrophilic), and the water gathered there forms the time. When the minute changes, the old digits bead up and drip away while the new digits fill in.
 - Positions and shapes vary randomly every time, so the same picture never appears twice.
 
-## Requirements
+## Install on Your Computer
+
+The web version needs no installation. To run raindrop-clock as a desktop app on your own computer, install it as described below.
+
+### Requirements
 
 - Python 3.11 or later
 - PySide6 and NumPy (installed automatically)
 - Linux desktop (X11 or Wayland). Developed and tested on Ubuntu with Wayland.
 
-## Installation
+### Installing
 
 Install it from [PyPI](https://pypi.org/project/raindrop-clock/) as a command with [pipx](https://pipx.pypa.io/):
 
@@ -39,7 +43,7 @@ You can also start it from a terminal with `raindrop-clock [options]`.
 
 `raindrop-clock-gui` is the same program for starting from a shortcut or launcher: on Windows it starts without opening a console window (Windows is not tested). `--install-desktop` is for Linux only.
 
-To uninstall:
+### Uninstalling
 
 ```console
 raindrop-clock --uninstall-desktop
@@ -101,7 +105,7 @@ gnome-extensions uninstall raindrop-clock@tos-kamiya.github.com
 | `--warmup SEC` | Seconds to simulate before the window appears, so the time is readable right away (default 40) |
 | `--seed N` | Random seed. Reproduces the droplet movement and the generated scene |
 | `--screenshot PATH` | Save a PNG without showing a window, then exit (`--screenshot-after SEC` runs the simulation longer first) |
-| `--install-desktop` | Add it to the application menu, using the other options given together. See [Installation](#installation) |
+| `--install-desktop` | Add it to the application menu, using the other options given together. See [Install on Your Computer](#install-on-your-computer) |
 | `--uninstall-desktop` | Remove it from the application menu |
 
 Examples:

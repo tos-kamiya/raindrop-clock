@@ -13,13 +13,17 @@
 - 数字の部分は水が留まりやすく (親水性)、そこに溜まった水が数字になります。分が変わると、古い数字の水は玉になって垂れていき、新しい数字が描かれます
 - 位置や形には毎回ランダムなゆらぎが入るので、同じ画面は二度と現れません
 
-## 動作環境
+## ローカル PC にインストールする
+
+Web 版はインストール不要です。自分の PC でデスクトップアプリとして動かすには、次の手順でインストールします。
+
+### 動作環境
 
 - Python 3.11 以上
 - PySide6、NumPy (自動でインストールされます)
 - Linux のデスクトップ (X11 または Wayland)。Ubuntu (Wayland) で開発・確認しています
 
-## インストール
+### インストール
 
 [PyPI](https://pypi.org/project/raindrop-clock/) から [pipx](https://pipx.pypa.io/) でコマンドとしてインストールします:
 
@@ -39,7 +43,7 @@ raindrop-clock --install-desktop
 
 `raindrop-clock-gui` は、ショートカットやランチャーから起動するための同じプログラムです。Windows ではコンソールのウィンドウを開かずに起動します (Windows での動作は確認していません)。`--install-desktop` は Linux 専用です。
 
-アンインストール:
+### アンインストール
 
 ```console
 raindrop-clock --uninstall-desktop
@@ -101,7 +105,7 @@ gnome-extensions uninstall raindrop-clock@tos-kamiya.github.com
 | `--warmup SEC` | 起動時に先に進めておく秒数 (既定 40)。起動直後から時刻が読めるようにするため |
 | `--seed N` | 乱数のシード。水滴の動きと、生成する景色を再現する |
 | `--screenshot PATH` | ウィンドウを出さずに PNG を保存して終了 (`--screenshot-after SEC` でさらに進める) |
-| `--install-desktop` | アプリのメニューに登録する。一緒に指定したオプションで起動するようになる ([インストール](#インストール) を参照) |
+| `--install-desktop` | アプリのメニューに登録する。一緒に指定したオプションで起動するようになる ([ローカル PC にインストールする](#ローカル-pc-にインストールする) を参照) |
 | `--uninstall-desktop` | アプリのメニューへの登録を削除する |
 
 例:
