@@ -50,32 +50,6 @@ raindrop-clock --uninstall-desktop
 pipx uninstall raindrop-clock
 ```
 
-## GNOME Shell Extension (Experimental)
-
-`gnome-shell-extension/` contains a version of the clock that runs as a GNOME Shell extension. It shows the clock on the desktop just above the wallpaper (or in front of windows), and needs no Python. It is experimental: it is tested only on GNOME Shell 50, and because it runs inside GNOME Shell, it uses CPU time of the shell itself (roughly a fifth of a CPU core) and may make animations stutter.
-
-To install, get the source and run the install script (it uses the `gnome-extensions` command that comes with GNOME Shell):
-
-```console
-git clone https://github.com/tos-kamiya/raindrop-clock
-cd raindrop-clock/gnome-shell-extension
-./install.sh
-```
-
-On Wayland, log out and back in after the first install. Then enable it, either in the Extensions app or with:
-
-```console
-gnome-extensions enable raindrop-clock@tos-kamiya.github.com
-```
-
-Drag the clock to move it. Right-click it, or choose Settings from its panel menu, to open the settings (theme, fog opacity, size, in front of windows, reset position). The panel menu also has the theme and size presets (S 480×180, M 720×270, L 960×360).
-
-To update, pull the source, run `./install.sh` again, and log out and back in. To uninstall:
-
-```console
-gnome-extensions uninstall raindrop-clock@tos-kamiya.github.com
-```
-
 ## Controls
 
 | Action | Effect |
@@ -128,6 +102,32 @@ On X11, Qt may fail to start with `Could not load the Qt platform plugin "xcb"`.
 
 ```console
 sudo apt install libxcb-cursor0
+```
+
+## GNOME Shell Extension (Experimental)
+
+`gnome-shell-extension/` contains a version of the clock that runs as a GNOME Shell extension. It shows the clock on the desktop just above the wallpaper (or in front of windows), and needs no Python. It is experimental: it is tested only on GNOME Shell 50, and because it runs inside GNOME Shell, it uses CPU time of the shell itself (roughly a fifth of a CPU core) and may make animations stutter.
+
+To install, get the source and run the install script (it uses the `gnome-extensions` command that comes with GNOME Shell):
+
+```console
+git clone https://github.com/tos-kamiya/raindrop-clock
+cd raindrop-clock/gnome-shell-extension
+./install.sh
+```
+
+On Wayland, log out and back in after the first install. Then enable it, either in the Extensions app or with:
+
+```console
+gnome-extensions enable raindrop-clock@tos-kamiya.github.com
+```
+
+Drag the clock to move it. Right-click it, or choose Settings from its panel menu, to open the settings (theme, fog opacity, size, in front of windows, reset position). The panel menu also has the theme and size presets (S 480×180, M 720×270, L 960×360).
+
+To update, pull the source, run `./install.sh` again, and log out and back in. To uninstall:
+
+```console
+gnome-extensions uninstall raindrop-clock@tos-kamiya.github.com
 ```
 
 ## Development

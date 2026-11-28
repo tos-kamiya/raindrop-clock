@@ -50,32 +50,6 @@ raindrop-clock --uninstall-desktop
 pipx uninstall raindrop-clock
 ```
 
-## GNOME 拡張 (試作)
-
-`gnome-shell-extension/` には、GNOME Shell の拡張機能として動く版が入っています。デスクトップの壁紙のすぐ上 (またはウィンドウの前) に時計を表示し、Python は使いません。試作の段階です: 動作を確認したのは GNOME Shell 50 だけで、GNOME Shell の中で動くため、Shell 自身の CPU 時間を使います (CPU 1 コアのおよそ 5 分の 1)。アニメーションがカクつくことがあります。
-
-インストールは、ソースを取得してインストール用のスクリプトを実行します (GNOME Shell に付属の `gnome-extensions` コマンドを使います):
-
-```console
-git clone https://github.com/tos-kamiya/raindrop-clock
-cd raindrop-clock/gnome-shell-extension
-./install.sh
-```
-
-Wayland では、初めてインストールしたあとに一度ログアウトしてログインし直してください。そのあと、「拡張機能」アプリか、次のコマンドで有効にします:
-
-```console
-gnome-extensions enable raindrop-clock@tos-kamiya.github.com
-```
-
-時計はドラッグで移動できます。時計を右クリックするか、パネルのメニューの Settings で設定 (テーマ、曇りの不透明度、大きさ、ウィンドウの前に出すか、位置のリセット) を開けます。パネルのメニューからは、テーマと大きさのプリセット (S 480×180、M 720×270、L 960×360) も選べます。
-
-更新するときは、ソースを更新して `./install.sh` をもう一度実行し、ログインし直してください。アンインストール:
-
-```console
-gnome-extensions uninstall raindrop-clock@tos-kamiya.github.com
-```
-
 ## 操作
 
 | 操作 | 内容 |
@@ -128,6 +102,32 @@ X11 で `Could not load the Qt platform plugin "xcb"` と表示されて起動�
 
 ```console
 sudo apt install libxcb-cursor0
+```
+
+## GNOME 拡張 (試作)
+
+`gnome-shell-extension/` には、GNOME Shell の拡張機能として動く版が入っています。デスクトップの壁紙のすぐ上 (またはウィンドウの前) に時計を表示し、Python は使いません。試作の段階です: 動作を確認したのは GNOME Shell 50 だけで、GNOME Shell の中で動くため、Shell 自身の CPU 時間を使います (CPU 1 コアのおよそ 5 分の 1)。アニメーションがカクつくことがあります。
+
+インストールは、ソースを取得してインストール用のスクリプトを実行します (GNOME Shell に付属の `gnome-extensions` コマンドを使います):
+
+```console
+git clone https://github.com/tos-kamiya/raindrop-clock
+cd raindrop-clock/gnome-shell-extension
+./install.sh
+```
+
+Wayland では、初めてインストールしたあとに一度ログアウトしてログインし直してください。そのあと、「拡張機能」アプリか、次のコマンドで有効にします:
+
+```console
+gnome-extensions enable raindrop-clock@tos-kamiya.github.com
+```
+
+時計はドラッグで移動できます。時計を右クリックするか、パネルのメニューの Settings で設定 (テーマ、曇りの不透明度、大きさ、ウィンドウの前に出すか、位置のリセット) を開けます。パネルのメニューからは、テーマと大きさのプリセット (S 480×180、M 720×270、L 960×360) も選べます。
+
+更新するときは、ソースを更新して `./install.sh` をもう一度実行し、ログインし直してください。アンインストール:
+
+```console
+gnome-extensions uninstall raindrop-clock@tos-kamiya.github.com
 ```
 
 ## 開発
