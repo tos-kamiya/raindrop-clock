@@ -13,10 +13,6 @@ A desktop clock that tells the time (`HH:MM`) with water on slanted glass. Raind
 - Water clings to the digits (they are hydrophilic), and the water gathered there forms the time. When the minute changes, the old digits bead up and drip away while the new digits fill in.
 - Positions and shapes vary randomly every time, so the same picture never appears twice.
 
-## Try It in a Browser
-
-A web version runs at <https://tos-kamiya.github.io/raindrop-clock/>. It has the `scene` theme only and fills the browser window. Double-click it or press F for full screen, and press Space to pause.
-
 ## Requirements
 
 - Python 3.11 or later
